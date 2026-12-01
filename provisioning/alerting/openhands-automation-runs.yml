@@ -1,6 +1,7 @@
 # Grafana file-provisioned alert rule: an OpenHands automation run finished FAILED.
 # Cribl counts the automation service's automation.callback.received span, one per
 # finished run, as per-window samples of automation_run_callbacks by run_status.
+# Cribl can write a rare sample minutes after its timestamp, so the window is 30m.
 # ansible-proxmox-apps copies this file into /var/lib/grafana/provisioning/alerting.
 apiVersion: 1
 groups:
@@ -15,12 +16,12 @@ groups:
         data:
           - refId: A
             relativeTimeRange:
-              from: 300
+              from: 1800
               to: 0
             datasourceUid: prometheus
             model:
               expr: >-
-                sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[5m]))
+                sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[30m]))
               instant: true
               refId: A
           - refId: B
@@ -46,7 +47,7 @@ groups:
           __dashboardUid__: telemetry-health
           __panelId__: "1"
           summary: >-
-            {{ $values.A.Value }} OpenHands automation runs finished FAILED in the last five minutes.
+            {{ $values.A.Value }} OpenHands automation runs finished FAILED in the last 30 minutes.
           description: >-
             A sandbox reported a failed automation run. Runs that fail before a sandbox reports back
             are not counted here. Read the automation status report for the run and its error.
