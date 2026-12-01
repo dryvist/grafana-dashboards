@@ -11,7 +11,7 @@ def _rule():
 
 def test_it_sums_failed_run_callbacks_only():
     model = _rule()["data"][0]
-    assert model["datasourceUid"] == "prometheus"
+    assert model["datasourceUid"] == "victoriametrics"
     assert model["model"]["expr"] == (
         'sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[30m]))'
     )
