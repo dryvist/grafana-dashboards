@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.1](https://github.com/dryvist/grafana-dashboards/compare/v1.52.0...v1.52.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **alerting:** widen the OpenHands failed-run window to 30 minutes ([#212](https://github.com/dryvist/grafana-dashboards/issues/212)) ([a2f01bc](https://github.com/dryvist/grafana-dashboards/commit/a2f01bc65af7b2bf62a57e8ca77096a790f8539a))
+
 ## [1.52.0](https://github.com/dryvist/grafana-dashboards/compare/v1.51.0...v1.52.0) (2026-12-01)
 
 
