@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.2](https://github.com/dryvist/grafana-dashboards/compare/v1.52.1...v1.52.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **alerting:** query VictoriaMetrics for the OpenHands failed-run rule ([#214](https://github.com/dryvist/grafana-dashboards/issues/214)) ([631b14f](https://github.com/dryvist/grafana-dashboards/commit/631b14f665885fb5a355eb12f8f84f88d250d19a))
+
 ## [1.52.1](https://github.com/dryvist/grafana-dashboards/compare/v1.52.0...v1.52.1) (2026-12-01)
 
 
