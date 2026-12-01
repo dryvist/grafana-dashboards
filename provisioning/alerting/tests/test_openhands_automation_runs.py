@@ -1,4 +1,4 @@
-"""The OpenHands automation-run alert: any run that finished FAILED in five minutes."""
+"""The OpenHands automation-run alert: any run that finished FAILED in 30 minutes."""
 
 from conftest import load_provisioning
 
@@ -13,7 +13,7 @@ def test_it_sums_failed_run_callbacks_only():
     model = _rule()["data"][0]
     assert model["datasourceUid"] == "prometheus"
     assert model["model"]["expr"] == (
-        'sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[5m]))'
+        'sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[30m]))'
     )
 
 
