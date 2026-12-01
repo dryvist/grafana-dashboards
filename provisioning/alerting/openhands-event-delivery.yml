@@ -1,0 +1,52 @@
+# Grafana file-provisioned alert rule: OpenHands refused or failed a webhook delivery.
+# Traefik serves the OpenHands automation webhook endpoint as the openhands-events
+# service, so any 4xx or 5xx answer there is an event the automation did not accept.
+# ansible-proxmox-apps copies this file into /var/lib/grafana/provisioning/alerting.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: openhands-event-delivery
+    folder: Alerting
+    interval: 1m
+    rules:
+      - uid: openhands-event-delivery-failed
+        title: OpenHands refused a webhook delivery
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              expr: >-
+                sum(increase(traefik_service_requests_total{service="openhands-events@file", code=~"4..|5.."}[5m]))
+              instant: true
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+              refId: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          __dashboardUid__: telemetry-health
+          __panelId__: "1"
+          summary: >-
+            OpenHands refused or failed {{ $values.A.Value }} webhook deliveries in the last five minutes.
+          description: >-
+            The openhands-events service answered a webhook with a 4xx or 5xx, so a Vikunja or GitHub
+            event did not start an automation run. Read the automation status report for the cause.
