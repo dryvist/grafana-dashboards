@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.0](https://github.com/dryvist/grafana-dashboards/compare/v1.50.0...v1.51.0) (2026-12-01)
+
+
+### Features
+
+* **alerting:** page when OpenHands refuses a webhook delivery ([#208](https://github.com/dryvist/grafana-dashboards/issues/208)) ([fbab2c6](https://github.com/dryvist/grafana-dashboards/commit/fbab2c648dd045f34ff43034148c131949a32aae))
+
 ## [1.50.0](https://github.com/dryvist/grafana-dashboards/compare/v1.49.1...v1.50.0) (2026-11-25)
 
 
