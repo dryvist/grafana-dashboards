@@ -2,6 +2,7 @@
 # Cribl counts the automation service's automation.callback.received span, one per
 # finished run, as per-window samples of automation_run_callbacks by run_status.
 # Cribl can write a rare sample minutes after its timestamp, so the window is 30m.
+# Cribl remote-writes these span metrics to VictoriaMetrics, not to Prometheus.
 # ansible-proxmox-apps copies this file into /var/lib/grafana/provisioning/alerting.
 apiVersion: 1
 groups:
@@ -18,7 +19,7 @@ groups:
             relativeTimeRange:
               from: 1800
               to: 0
-            datasourceUid: prometheus
+            datasourceUid: victoriametrics
             model:
               expr: >-
                 sum(sum_over_time(automation_run_callbacks{run_status="FAILED"}[30m]))
