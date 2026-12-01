@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.0](https://github.com/dryvist/grafana-dashboards/compare/v1.51.0...v1.52.0) (2026-12-01)
+
+
+### Features
+
+* **alerting:** page when an OpenHands automation run fails ([#210](https://github.com/dryvist/grafana-dashboards/issues/210)) ([84ee700](https://github.com/dryvist/grafana-dashboards/commit/84ee700b20cb84c26a4eca49ccf8efb57234458b))
+
 ## [1.51.0](https://github.com/dryvist/grafana-dashboards/compare/v1.50.0...v1.51.0) (2026-12-01)
 
 
