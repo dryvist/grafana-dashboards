@@ -399,7 +399,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(increase(vllm:generation_tokens_total{job=\"llm_gpu_engine\",accelerator=~\"gpu-primary|\"}[1d]))",
+          "expr": "sum(increase(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\",accelerator=~\"gpu-primary|\"}[1d]))",
           "legendFormat": "gpu-primary",
           "range": true,
           "instant": false,
@@ -425,7 +425,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum(increase(litellm_output_tokens_metric_total{job=\"llm_router\",model=\"mlx-community/Qwen3.8-27B-4bit\",team!=\"litellm-internal-health-check\",accelerator=~\"mac-primary|\"}[1d]))",
+          "expr": "sum(increase(litellm_output_tokens_metric_total{job=\"llm_router\",model=\"mlx-community/Qwen4-35B-A3B-oQ6e-mtp\",team!=\"litellm-internal-health-check\",accelerator=~\"mac-primary|\"}[1d]))",
           "legendFormat": "mac-primary",
           "range": true,
           "instant": false,

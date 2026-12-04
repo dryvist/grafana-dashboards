@@ -109,7 +109,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "sum by (accelerator) (label_replace(rate(vllm:generation_tokens_total{job=\"llm_gpu_engine\",accelerator=\"gpu-primary\"}[5m]), \"accelerator\", \"gpu-primary\", \"accelerator\", \"^$\"))",
+          "expr": "sum by (accelerator) (label_replace(rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\",accelerator=\"gpu-primary\"}[5m]), \"accelerator\", \"gpu-primary\", \"accelerator\", \"^$\"))",
           "legendFormat": "gpu-primary decode",
           "format": "time_series",
           "instant": true,
@@ -122,7 +122,7 @@
             "uid": "victoriametrics"
           },
           "editorMode": "code",
-          "expr": "time() - min(max by (guest) (tlast_over_time(vllm:generation_tokens_total{job=\"llm_gpu_engine\",accelerator=\"gpu-primary\"}[24h])))",
+          "expr": "time() - min(max by (guest) (tlast_over_time(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\",accelerator=\"gpu-primary\"}[24h])))",
           "legendFormat": "gpu-primary engine age",
           "format": "time_series",
           "instant": true,

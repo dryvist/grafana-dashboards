@@ -140,7 +140,7 @@ def test_daily_generated_tokens_use_the_rate1h_counter_sources(panels):
     assert custom["stacking"] == {"mode": "normal", "group": "A"}
     targets = {target["refId"]: target for target in panel["targets"]}
     assert targets["A"]["expr"] == (
-        'sum(increase(vllm:generation_tokens_total'
+        'sum(increase(llamacpp:tokens_predicted_total'
         '{job="llm_gpu_engine",accelerator=~"gpu-primary|"}[1d]))'
     )
     assert targets["B"]["expr"] == (
@@ -149,7 +149,7 @@ def test_daily_generated_tokens_use_the_rate1h_counter_sources(panels):
     )
     assert targets["C"]["expr"] == (
         "sum(increase(litellm_output_tokens_metric_total"
-        '{job="llm_router",model="mlx-community/Qwen3.8-27B-4bit",'
+        '{job="llm_router",model="mlx-community/Qwen4-35B-A3B-oQ6e-mtp",'
         f'{HEALTH_CHECK},accelerator=~"mac-primary|"}}[1d]))'
     )
     assert [target["legendFormat"] for target in panel["targets"]] == list(LANES)

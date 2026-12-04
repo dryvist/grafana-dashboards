@@ -1,7 +1,7 @@
 {
   "uid": "llm-serving-benchmarks",
   "title": "LLM Serving Benchmarks (beta)",
-  "description": "Beta serving telemetry, not controlled benchmark runs. Board is arranged for a 1920x1080 kiosk slide; detailed sections follow below. Rates and distributions use the interval variable. The vLLM model selector scopes vLLM engine panels only; router models are unfiltered. Missing measurements remain No data. Direct-engine totals exclude router observations to avoid double counting; router rows exclude hosted_vllm and the health-check team. MLX is visible only in the router section. No synthetic values or capacity estimates. llama.cpp is grouped by guest and is not filtered by the model selector. In-flight requests are router-wide, including local traffic and health checks.",
+  "description": "Beta serving telemetry, not controlled benchmark runs. Board is arranged for a 1920x1080 kiosk slide; detailed sections follow below. Rates and distributions use the interval variable. The GPU guest selector scopes legacy vLLM-only panels; router models are unfiltered. Missing measurements remain No data. Direct-engine totals exclude router observations to avoid double counting; router rows exclude hosted_vllm and the health-check team. MLX is visible only in the router section. No synthetic values or capacity estimates. llama.cpp is grouped by guest and is not filtered by the guest selector. In-flight requests are router-wide, including local traffic and health checks.",
   "schemaVersion": 42,
   "version": 1,
   "editable": true,
@@ -21,14 +21,14 @@
     "list": [
       {
         "name": "model",
-        "label": "vLLM model",
+        "label": "GPU guest",
         "type": "query",
         "datasource": {
           "type": "prometheus",
           "uid": "victoriametrics"
         },
-        "query": "query_result(count by (model) (label_replace(vllm:num_requests_running{job=\"llm_gpu_engine\"}, \"model\", \"$1\", \"model_name\", \"(.+)\")))",
-        "regex": "/model=\"([^\"]+)\"/",
+        "query": "query_result(count by (guest) (llamacpp:requests_processing{job=\"llm_gpu_engine\"}))",
+        "regex": "/guest=\"([^\"]+)\"/",
         "refresh": 1,
         "sort": 1,
         "multi": true,
@@ -39,7 +39,7 @@
           "value": "$__all"
         },
         "options": [],
-        "description": "Scopes vLLM engine panels only; router and llama.cpp panels are unfiltered."
+        "description": "Scopes legacy vLLM-only panels; router and llama.cpp panels are unfiltered."
       },
       {
         "name": "interval",
@@ -94,7 +94,7 @@
       "id": 2,
       "type": "stat",
       "title": "Total decode tok/s · direct engines",
-      "description": "vLLM plus llama.cpp generated tokens. Router observations overlap these engines and are excluded; MLX has no direct engine metric in the inventory.",
+      "description": "llama.cpp generated tokens. Router observations overlap the engine and are excluded; MLX has no direct engine metric in the inventory.",
       "gridPos": {
         "x": 0,
         "y": 1,
@@ -108,7 +108,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vllm:generation_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval]) or rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval]))",
+          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval]))",
           "instant": true,
           "range": false
         }
@@ -142,7 +142,7 @@
       "id": 3,
       "type": "stat",
       "title": "In-flight · direct engines",
-      "description": "Current running vLLM requests plus processing llama.cpp requests; excludes waiting requests and router duplication.",
+      "description": "Current llama.cpp processing requests; excludes waiting requests and router duplication.",
       "gridPos": {
         "x": 8,
         "y": 1,
@@ -156,7 +156,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(vllm:num_requests_running{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"} or llamacpp:requests_processing{job=\"llm_gpu_engine\"})",
+          "expr": "sum(llamacpp:requests_processing{job=\"llm_gpu_engine\"})",
           "instant": true,
           "range": false
         }
@@ -261,14 +261,14 @@
           "refId": "B",
           "format": "table",
           "instant": true,
-          "expr": "sum by (serving_model) (label_replace(sum by (model_name) (rate(vllm:generation_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])), \"serving_model\", \"$1 / vLLM\", \"model_name\", \"(.+)\") or label_replace(sum by (guest) (rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval])), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\") or label_replace(sum by (model) (rate(litellm_output_tokens_metric_total{api_provider!=\"hosted_vllm\",team!=\"litellm-internal-health-check\",api_key_alias!=\"litellm-internal-health-check\",model!=\"\"}[$interval])), \"serving_model\", \"$1 / router\", \"model\", \"(.+)\"))",
+          "expr": "sum by (serving_model) (label_replace(sum by (guest) (rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval])), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\") or label_replace(sum by (model) (rate(litellm_output_tokens_metric_total{api_provider!=\"hosted_vllm\",team!=\"litellm-internal-health-check\",api_key_alias!=\"litellm-internal-health-check\",model!=\"\"}[$interval])), \"serving_model\", \"$1 / router\", \"model\", \"(.+)\"))",
           "range": false
         },
         {
           "refId": "C",
           "format": "table",
           "instant": true,
-          "expr": "sum by (serving_model) (label_replace(sum by (model_name) (rate(vllm:generation_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])) + sum by (model_name) (rate(vllm:prompt_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])), \"serving_model\", \"$1 / vLLM\", \"model_name\", \"(.+)\") or label_replace(sum by (guest) (rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval])) + sum by (guest) (rate(llamacpp:prompt_tokens_total{job=\"llm_gpu_engine\"}[$interval])), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\") or label_replace(sum by (model) (rate(litellm_total_tokens_metric_total{api_provider!=\"hosted_vllm\",team!=\"litellm-internal-health-check\",api_key_alias!=\"litellm-internal-health-check\",model!=\"\"}[$interval])), \"serving_model\", \"$1 / router\", \"model\", \"(.+)\"))",
+          "expr": "sum by (serving_model) (label_replace(sum by (guest) (rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval])) + sum by (guest) (rate(llamacpp:prompt_tokens_total{job=\"llm_gpu_engine\"}[$interval])), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\") or label_replace(sum by (model) (rate(litellm_total_tokens_metric_total{api_provider!=\"hosted_vllm\",team!=\"litellm-internal-health-check\",api_key_alias!=\"litellm-internal-health-check\",model!=\"\"}[$interval])), \"serving_model\", \"$1 / router\", \"model\", \"(.+)\"))",
           "range": false
         },
         {
@@ -324,7 +324,7 @@
           "refId": "K",
           "format": "table",
           "instant": true,
-          "expr": "sum by (serving_model) (label_replace(max_over_time((sum by (model_name) (vllm:num_requests_running{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}))[$interval:15s]), \"serving_model\", \"$1 / vLLM\", \"model_name\", \"(.+)\") or label_replace(max_over_time((sum by (guest) (llamacpp:requests_processing{job=\"llm_gpu_engine\"}))[$interval:15s]), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\"))",
+          "expr": "sum by (serving_model) (label_replace(max_over_time((sum by (guest) (llamacpp:requests_processing{job=\"llm_gpu_engine\"}))[$interval:15s]), \"serving_model\", \"$1 / llama.cpp\", \"guest\", \"(.+)\"))",
           "range": false
         },
         {
@@ -525,7 +525,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(vllm:num_requests_running{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"} or llamacpp:requests_processing{job=\"llm_gpu_engine\"})",
+          "expr": "sum(llamacpp:requests_processing{job=\"llm_gpu_engine\"})",
           "legendFormat": "Concurrency",
           "format": "table",
           "instant": false,
@@ -533,7 +533,7 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(vllm:generation_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval]) or rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval]))",
+          "expr": "sum(rate(llamacpp:tokens_predicted_total{job=\"llm_gpu_engine\"}[$interval]))",
           "legendFormat": "Decode tok/s",
           "format": "table",
           "instant": false,
@@ -887,8 +887,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (model_name) (rate(vllm:spec_decode_num_accepted_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])) / (sum by (model_name) (rate(vllm:spec_decode_num_draft_tokens_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])) > 0)",
-          "legendFormat": "{{model_name}}"
+          "expr": "100 * sum by (guest) (rate(llamacpp:spec_decode_num_accepted_tokens_total{job=\"llm_gpu_engine\"}[$interval])) / (sum by (guest) (rate(llamacpp:spec_decode_num_draft_tokens_total{job=\"llm_gpu_engine\"}[$interval])) > 0)",
+          "legendFormat": "{{guest}}"
         }
       ],
       "fieldConfig": {
@@ -919,8 +919,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum by (model_name, position) (rate(vllm:spec_decode_num_accepted_tokens_per_pos_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])) / on (model_name) group_left() (sum by (model_name) (rate(vllm:spec_decode_num_drafts_total{job=\"llm_gpu_engine\",model_name!=\"\",model_name=~\"${model:regex}\"}[$interval])) > 0)",
-          "legendFormat": "{{model_name}} · position {{position}}"
+          "expr": "100 * sum by (guest, position) (rate(llamacpp:spec_decode_num_accepted_tokens_per_pos_total{job=\"llm_gpu_engine\"}[$interval])) / on (guest) group_left() (sum by (guest) (rate(llamacpp:spec_decode_num_drafts_total{job=\"llm_gpu_engine\"}[$interval])) > 0)",
+          "legendFormat": "{{guest}} · position {{position}}"
         }
       ],
       "fieldConfig": {
