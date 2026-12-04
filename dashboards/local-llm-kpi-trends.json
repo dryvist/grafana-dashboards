@@ -298,7 +298,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Daily generated tokens per accelerator",
-      "description": "Generated tokens per UTC calendar day: the one-day increase of the counters behind accelerator:generation_tokens_per_second:rate1h. gpu-primary counts vLLM generation tokens, gpu-secondary counts llama.cpp predicted tokens, and mac-primary counts router output tokens for its MLX model, excluding the litellm-internal-health-check team. Engine series without an accelerator label count toward that lane. Each bar ends at 00:00 UTC and covers the preceding day.",
+      "description": "Generated tokens per UTC calendar day: the one-day increase of the counters behind accelerator:generation_tokens_per_second:rate1h. gpu-primary and gpu-secondary count llama.cpp predicted tokens, and mac-primary counts router output tokens for its MLX model, excluding the litellm-internal-health-check team. Engine series without an accelerator label count toward that lane. Each bar ends at 00:00 UTC and covers the preceding day.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"

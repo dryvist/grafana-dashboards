@@ -795,7 +795,7 @@
     {
       "id": 20,
       "type": "row",
-      "title": "vLLM · cache, speculation and scheduling",
+      "title": "Engine cache, speculation and scheduling",
       "gridPos": {
         "x": 0,
         "y": 35,

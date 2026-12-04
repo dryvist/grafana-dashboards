@@ -394,7 +394,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Engine queue",
-      "description": "Waiting and running vLLM requests per instance over the dashboard time range.",
+      "description": "Waiting and running llama.cpp requests per instance over the dashboard time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
