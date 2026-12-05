@@ -22,30 +22,16 @@ RETIRED_UNDERUSE_RULE_UIDS = {
 # Warning-only digest groups: no ntfy label, no notification_settings.
 DIGEST_TIER_GROUPS = {"accelerator-prompt-cache"}
 PROMPT_CACHE_RULE_UID = "accelerator-prompt-cache-low"
+WARNING_KPI_RULE_UIDS = UNDERUSE_RULE_UIDS | {
+    "accelerator-token-kpi-missing",
+    "accelerator-busy-kpi-missing",
+}
 MAIN_CRITICAL_NOTIFICATION_SETTINGS = {
     "receiver": "critical-slack",
     "group_by": ["grafana_folder", "alertname", "accelerator"],
     "repeat_interval": "4h",
 }
 MAIN_CRITICAL_ANNOTATIONS = {
-    "accelerator-token-kpi-missing": {
-        "__dashboardUid__": "local-llm-kpi-trends",
-        "__panelId__": "1",
-        "summary": "{{ $labels.accelerator }} token utilization KPI is absent for 30 minutes",
-        "description": (
-            "The serving lane has no accelerator:token_utilization:ratio samples "
-            "in the last 30 minutes."
-        ),
-    },
-    "accelerator-busy-kpi-missing": {
-        "__dashboardUid__": "local-llm-kpi-trends",
-        "__panelId__": "6",
-        "summary": "{{ $labels.accelerator }} busy percent KPI is absent for 30 minutes",
-        "description": (
-            "The serving lane has no accelerator:busy_percent:avg5m samples "
-            "in the last 30 minutes."
-        ),
-    },
     "router-429-rate-high": {
         "__dashboardUid__": "local-llm-kpi-trends",
         "__panelId__": "7",
@@ -68,6 +54,26 @@ MAIN_CRITICAL_ANNOTATIONS = {
         "description": (
             "The 5-minute slope of total llm:requests_waiting across all serving "
             "lanes stays positive for 15 minutes."
+        ),
+    },
+}
+WARNING_KPI_ANNOTATIONS = {
+    "accelerator-token-kpi-missing": {
+        "__dashboardUid__": "local-llm-kpi-trends",
+        "__panelId__": "1",
+        "summary": "{{ $labels.accelerator }} token utilization KPI is absent for 30 minutes",
+        "description": (
+            "The serving lane has no accelerator:token_utilization:ratio samples "
+            "in the last 30 minutes."
+        ),
+    },
+    "accelerator-busy-kpi-missing": {
+        "__dashboardUid__": "local-llm-kpi-trends",
+        "__panelId__": "6",
+        "summary": "{{ $labels.accelerator }} busy percent KPI is absent for 30 minutes",
+        "description": (
+            "The serving lane has no accelerator:busy_percent:avg5m samples "
+            "in the last 30 minutes."
         ),
     },
 }
@@ -141,10 +147,8 @@ def test_lane_underuse_window_threshold_and_delivery(rules, uid):
     assert rule["for"] == "15m"
     assert rule["keep_firing_for"] == "30m"
     assert rule["noDataState"] == "OK"
-    assert rule["labels"] == {"severity": "critical", "ntfy": "true"}
-    assert rule["notification_settings"]["receiver"] == "critical-slack-underuse"
-    assert rule["notification_settings"]["repeat_interval"] == "4h"
-    assert "accelerator" in rule["notification_settings"]["group_by"]
+    assert rule["labels"] == {"severity": "warning", "ntfy": "true"}
+    assert "notification_settings" not in rule
     assert "slot duty cycle" in rule["annotations"]["summary"]
     assert "slot duty cycle" in rule["annotations"]["description"]
     assert "token utilization" not in rule["annotations"]["summary"]
@@ -166,27 +170,11 @@ def test_one_slot_duty_underuse_rule_per_serving_lane(rules):
     assert lanes == {"gpu-primary", "gpu-secondary", "mac-primary"}
 
 
-def test_underuse_contact_point_suppresses_resolved_messages_and_is_exclusive():
-    contact_points = load_provisioning("critical-slack-contact-point.yml")["contactPoints"]
-    underuse_contact_point = next(
-        contact_point
-        for contact_point in contact_points
-        if contact_point["name"] == "critical-slack-underuse"
-    )
-    receiver, = underuse_contact_point["receivers"]
-    assert receiver["uid"] == "critical-slack-underuse"
-    assert receiver["type"] == "slack"
-    assert receiver["disableResolveMessage"] is True
-    assert receiver["settings"] == contact_points[0]["receivers"][0]["settings"]
-
-    using_contact_point = set()
-    for path in sorted(ALERTING.glob("*.yml")):
-        document = load_provisioning(path.name)
-        for group in document.get("groups", []):
-            for rule in group.get("rules", []):
-                if rule.get("notification_settings", {}).get("receiver") == "critical-slack-underuse":
-                    using_contact_point.add(rule["uid"])
-    assert using_contact_point == UNDERUSE_RULE_UIDS
+def test_underuse_rules_inherit_the_noncritical_notification_policy(rules):
+    for uid in UNDERUSE_RULE_UIDS:
+        rule = rules[uid]
+        assert rule["labels"]["severity"] == "warning"
+        assert "notification_settings" not in rule
 
 
 @pytest.mark.parametrize(
@@ -221,6 +209,14 @@ def test_other_critical_alerts_keep_main_delivery_and_annotations(rules, uid):
     expected_for = "15m" if uid == "serving-queue-growing" else "0s"
     assert rule["for"] == expected_for
     assert "keep_firing_for" not in rule
+
+
+@pytest.mark.parametrize("uid", sorted(WARNING_KPI_ANNOTATIONS))
+def test_kpi_absence_rules_keep_dashboard_annotations_and_warning_policy(rules, uid):
+    rule = rules[uid]
+    assert rule["labels"] == {"severity": "warning", "ntfy": "true"}
+    assert "notification_settings" not in rule
+    assert rule["annotations"] == WARNING_KPI_ANNOTATIONS[uid]
 
 
 def test_slot_duty_cycle_is_the_only_underuse_family():
@@ -360,11 +356,10 @@ def test_busy_series_absence_is_independent_for_each_serving_lane(rules):
     }
 
 
-def test_critical_labels_and_condition_references(rules):
-    for rule in rules.values():
-        assert rule["labels"] == (
-            rules["accelerator-slot-underuse-gpu-primary"]["labels"]
-        )
+def test_severity_labels_and_condition_references(rules):
+    for uid, rule in rules.items():
+        expected_severity = "warning" if uid in WARNING_KPI_RULE_UIDS else "critical"
+        assert rule["labels"] == {"severity": expected_severity, "ntfy": "true"}
         assert rule["execErrState"] == "Error"
         queries = {query["refId"]: query for query in rule["data"]}
         assert rule["condition"] in queries
@@ -431,6 +426,7 @@ def test_notification_receivers_reference_existing_contact_points(rules):
     assert all(
         rule["notification_settings"]["receiver"] in contact_points
         for rule in rules.values()
+        if "notification_settings" in rule
     )
 
 
