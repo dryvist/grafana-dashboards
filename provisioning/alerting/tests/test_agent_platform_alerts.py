@@ -552,16 +552,16 @@ def test_hermes_agent_missing_alert_covers_roster_down_and_identity_signals():
     # yield a positive per-guest alert value after 30 minutes.
     assert 'up{job="guest_node_exporter", guest=~"hermes-.+"} == 0' in expression
     assert 'gatus_results_endpoint_success{name=~"hermes-.+-api"} == 0' in expression
-    assert 'hermes_gateway_up{service_instance_id=~"hermes-.+"}' in expression
+    assert 'hermes_gateway_up{service_namespace=~"hermes-.+"}' in expression
     assert 'count(' in expression
-    assert 'service_instance_id", "(hermes-.+)"' in expression
+    assert 'service_namespace", "(hermes-.+)"' in expression
 
 
 def test_hermes_fleet_dashboard_shows_agent_identity_and_expected_reporting_counts():
     dashboard = load_dashboard("hermes-fleet")
     identity_panel = next(panel for panel in dashboard["panels"] if panel["id"] == 1)
-    assert identity_panel["targets"][0]["legendFormat"] == "{{service_instance_id}}"
-    assert dashboard["templating"]["list"][1]["label"] == "Agent identity"
+    assert identity_panel["targets"][0]["legendFormat"] == "{{service_namespace}}"
+    assert dashboard["templating"]["list"][1]["label"] == "Instance"
 
     panel = next(panel for panel in dashboard["panels"] if panel["id"] == 8)
     assert panel["title"] == "Expected vs Reporting Agents"

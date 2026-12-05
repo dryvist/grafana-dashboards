@@ -68,10 +68,10 @@ groups:
                       (
                         count(
                           label_replace(
-                            max by (service_instance_id) (
-                              hermes_gateway_up{service_instance_id=~"hermes-.+"}
+                            max by (service_namespace) (
+                              hermes_gateway_up{service_namespace=~"hermes-.+"}
                             ),
-                            "guest", "$1", "service_instance_id", "(hermes-.+)"
+                            "guest", "$1", "service_namespace", "(hermes-.+)"
                           )
                           and on (guest)
                           (
@@ -91,10 +91,10 @@ groups:
                     )
                     unless on (guest)
                     label_replace(
-                      max by (service_instance_id) (
-                        hermes_gateway_up{service_instance_id=~"hermes-.+"}
+                      max by (service_namespace) (
+                        hermes_gateway_up{service_namespace=~"hermes-.+"}
                       ),
-                      "guest", "$1", "service_instance_id", "(hermes-.+)"
+                      "guest", "$1", "service_namespace", "(hermes-.+)"
                     )
                   )
                 )
@@ -126,5 +126,5 @@ groups:
           description: >-
             The Hermes guest's node_exporter is down, its Gatus API check is failing
             (including HTTP 504), or its Hermes gateway series is absent after
-            service_instance_id guest-name labels are present. Check the linked fleet
+            service_namespace guest-name labels are present. Check the linked fleet
             dashboard and the agent service on this guest.
