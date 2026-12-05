@@ -394,7 +394,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Engine queue",
-      "description": "Waiting and running vLLM requests per instance over the dashboard time range.",
+      "description": "Waiting and running llama.cpp requests per instance over the dashboard time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -409,7 +409,7 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "max by (instance) (vllm:num_requests_waiting)",
+          "expr": "max by (instance) (llamacpp:requests_deferred)",
           "legendFormat": "{{instance}} · waiting",
           "instant": false,
           "range": true
@@ -417,7 +417,7 @@
         {
           "refId": "B",
           "editorMode": "code",
-          "expr": "max by (instance) (vllm:num_requests_running)",
+          "expr": "max by (instance) (llamacpp:requests_processing)",
           "legendFormat": "{{instance}} · running",
           "instant": false,
           "range": true

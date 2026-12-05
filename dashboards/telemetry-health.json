@@ -226,8 +226,8 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "vLLM sample age",
-      "description": "Oldest visible running-request gauge sample. Scraped every 15 seconds; red at 30 seconds. Absent or stale series outside lookback show No data. An individual missing target can disappear from this aggregate; check target up ratio too.",
+      "title": "GPU-primary llama-server sample age",
+      "description": "Oldest visible running-request gauge sample on gpu-primary. Scraped every 15 seconds; red at 30 seconds. Absent or stale series outside lookback show No data. An individual missing target can disappear from this aggregate; check target up ratio too.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -275,8 +275,8 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "max(time() - timestamp(vllm:num_requests_running{job=\"llm_gpu_engine\"}))",
-          "legendFormat": "vLLM",
+          "expr": "max(time() - timestamp(llamacpp:requests_processing{job=\"llm_gpu_engine\",accelerator=\"gpu-primary\"}))",
+          "legendFormat": "gpu-primary llama.cpp",
           "instant": true
         }
       ]
@@ -284,8 +284,8 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "llama.cpp sample age",
-      "description": "Oldest visible processing-request gauge sample across engine targets. Scraped every 15 seconds; red at 30 seconds. Missing targets can disappear from this aggregate; check target up ratio too.",
+      "title": "GPU-secondary llama.cpp sample age",
+      "description": "Oldest visible processing-request gauge sample on gpu-secondary. Scraped every 15 seconds; red at 30 seconds. Missing targets can disappear from this aggregate; check target up ratio too.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoriametrics"
@@ -333,8 +333,8 @@
         {
           "refId": "A",
           "editorMode": "code",
-          "expr": "max(time() - timestamp(llamacpp:requests_processing{job=\"llm_gpu_engine\"}))",
-          "legendFormat": "llama.cpp",
+          "expr": "max(time() - timestamp(llamacpp:requests_processing{job=\"llm_gpu_engine\",accelerator=\"gpu-secondary\"}))",
+          "legendFormat": "gpu-secondary llama.cpp",
           "instant": true
         }
       ]
