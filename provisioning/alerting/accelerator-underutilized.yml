@@ -23,7 +23,7 @@ groups:
           for: 0s
           noDataState: OK
           execErrState: Error
-          labels:
+          labels: &critical-alert-labels
             severity: critical
             ntfy: "true"
         uid: accelerator-slot-underuse-gpu-primary
@@ -57,7 +57,10 @@ groups:
                       - 0.5
               refId: B
         for: 15m
-        keep_firing_for: 30m
+        keepFiringFor: 30m
+        labels:
+          <<: *critical-alert-labels
+          severity: warning
         annotations: &slot-duty-annotations
           __dashboardUid__: local-llm-scoreboard
           __panelId__: "1"
@@ -65,19 +68,14 @@ groups:
             {{ $labels.accelerator }} slot duty cycle 4-hour average is below 50%
           description: >-
             The 4-hour average slot duty cycle (accelerator:slot_duty_cycle:ratio) of {{ $labels.accelerator }} has been below 0.5.
-        notification_settings: &underuse-notification-settings
-          receiver: critical-slack-underuse
-          group_by:
-            - grafana_folder
-            - alertname
-            - accelerator
-          repeat_interval: 4h
       - <<: *critical-alert-defaults
         uid: accelerator-slot-underuse-gpu-secondary
         title: Serving lane gpu-secondary slot duty cycle below 50% over 4 hours
         for: 15m
-        keep_firing_for: 30m
-        notification_settings: *underuse-notification-settings
+        keepFiringFor: 30m
+        labels:
+          <<: *critical-alert-labels
+          severity: warning
         annotations:
           <<: *slot-duty-annotations
           __panelId__: "2"
@@ -94,8 +92,10 @@ groups:
         uid: accelerator-slot-underuse-mac-primary
         title: Serving lane mac-primary slot duty cycle below 50% over 4 hours
         for: 15m
-        keep_firing_for: 30m
-        notification_settings: *underuse-notification-settings
+        keepFiringFor: 30m
+        labels:
+          <<: *critical-alert-labels
+          severity: warning
         annotations:
           <<: *slot-duty-annotations
           __panelId__: "3"
@@ -147,13 +147,9 @@ groups:
                       - 0
               refId: B
         noDataState: OK
-        notification_settings: &main-critical-notification-settings
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-            - accelerator
-          repeat_interval: 4h
+        labels:
+          <<: *critical-alert-labels
+          severity: warning
         annotations:
           __dashboardUid__: local-llm-kpi-trends
           __panelId__: "1"
@@ -181,7 +177,9 @@ groups:
               refId: A
           - *positive-result
         noDataState: OK
-        notification_settings: *main-critical-notification-settings
+        labels:
+          <<: *critical-alert-labels
+          severity: warning
         annotations:
           __dashboardUid__: local-llm-kpi-trends
           __panelId__: "6"
@@ -218,7 +216,13 @@ groups:
                       - 1
               refId: B
         noDataState: OK
-        notification_settings: *main-critical-notification-settings
+        notification_settings: &main-critical-notification-settings
+          receiver: critical-slack
+          group_by:
+            - grafana_folder
+            - alertname
+            - accelerator
+          repeat_interval: 4h
         annotations:
           __dashboardUid__: local-llm-kpi-trends
           __panelId__: "7"
