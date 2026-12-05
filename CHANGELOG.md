@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.53.0](https://github.com/dryvist/grafana-dashboards/compare/v1.52.2...v1.53.0) (2026-12-05)
+
+
+### Features
+
+* **alerting:** compact critical Slack alert text ([dea0ac1](https://github.com/dryvist/grafana-dashboards/commit/dea0ac15aa39ee195b3fa1f6ce562e2fdf538633))
+* **alerting:** compact critical Slack alert text ([#219](https://github.com/dryvist/grafana-dashboards/issues/219)) ([40501df](https://github.com/dryvist/grafana-dashboards/commit/40501df1c8dbb57cc36a325f19a13064f3c08169))
+
+
+### Bug Fixes
+
+* **alerting:** route serving KPIs as warnings ([adf32ab](https://github.com/dryvist/grafana-dashboards/commit/adf32ab23279dab6bbad036f1475e5e57f397879))
+* **alerting:** serving KPIs as warnings; apply keepFiringFor ([#220](https://github.com/dryvist/grafana-dashboards/issues/220)) ([654fc0e](https://github.com/dryvist/grafana-dashboards/commit/654fc0e92fe63765189f4588579603998fbf9e3c))
+* **alerting:** use the provisioning field name keepFiringFor ([bb0a954](https://github.com/dryvist/grafana-dashboards/commit/bb0a9543ccfdb595d45138ee4dcaab6af99d3c97))
+
 ## [1.52.2](https://github.com/dryvist/grafana-dashboards/compare/v1.52.1...v1.52.2) (2026-12-01)
 
 
