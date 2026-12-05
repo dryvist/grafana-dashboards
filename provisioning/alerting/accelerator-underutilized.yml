@@ -57,7 +57,7 @@ groups:
                       - 0.5
               refId: B
         for: 15m
-        keep_firing_for: 30m
+        keepFiringFor: 30m
         labels:
           <<: *critical-alert-labels
           severity: warning
@@ -72,7 +72,7 @@ groups:
         uid: accelerator-slot-underuse-gpu-secondary
         title: Serving lane gpu-secondary slot duty cycle below 50% over 4 hours
         for: 15m
-        keep_firing_for: 30m
+        keepFiringFor: 30m
         labels:
           <<: *critical-alert-labels
           severity: warning
@@ -92,7 +92,7 @@ groups:
         uid: accelerator-slot-underuse-mac-primary
         title: Serving lane mac-primary slot duty cycle below 50% over 4 hours
         for: 15m
-        keep_firing_for: 30m
+        keepFiringFor: 30m
         labels:
           <<: *critical-alert-labels
           severity: warning

@@ -145,7 +145,7 @@ def test_lane_underuse_window_threshold_and_delivery(rules, uid):
         "type": "lt", "params": [0.5],
     }
     assert rule["for"] == "15m"
-    assert rule["keep_firing_for"] == "30m"
+    assert rule["keepFiringFor"] == "30m"
     assert rule["noDataState"] == "OK"
     assert rule["labels"] == {"severity": "warning", "ntfy": "true"}
     assert "notification_settings" not in rule
@@ -208,7 +208,7 @@ def test_other_critical_alerts_keep_main_delivery_and_annotations(rules, uid):
     assert rule["annotations"] == MAIN_CRITICAL_ANNOTATIONS[uid]
     expected_for = "15m" if uid == "serving-queue-growing" else "0s"
     assert rule["for"] == expected_for
-    assert "keep_firing_for" not in rule
+    assert "keepFiringFor" not in rule
 
 
 @pytest.mark.parametrize("uid", sorted(WARNING_KPI_ANNOTATIONS))
