@@ -55,7 +55,7 @@
           "refId": "A"
         }
       ],
-      "title": "Hermes Gateway Up",
+      "title": "Hermes Gateway Up by Agent Identity",
       "type": "stat"
     },
     {
@@ -305,6 +305,74 @@
           "range": false
         }
       ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Expected vs Reporting Agents",
+      "description": "Expected agents are the guest node_exporter roster entries with a Gatus Hermes API endpoint. Reporting agents are the expected set minus the per-agent Hermes agent not reporting alert expression.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "victoriametrics"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 6,
+        "y": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "noValue": "No expected agents"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "count((\n  max by (guest) (\n    up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"} * 0 + 1\n  )\n  and on (guest)\n  label_replace(\n    max by (name) (\n      gatus_results_endpoint_success{name=~\"hermes-.+-api\"} * 0 + 1\n    ),\n    \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n  )\n))",
+          "legendFormat": "Expected",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "count(((\n  max by (guest) (\n    up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"} * 0 + 1\n  )\n  and on (guest)\n  label_replace(\n    max by (name) (\n      gatus_results_endpoint_success{name=~\"hermes-.+-api\"} * 0 + 1\n    ),\n    \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n  )\n)) unless on (guest) ((\n  (\n    (\n      max by (guest) (\n        up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"} == 0\n      ) + 1\n    )\n    and on (guest)\n    label_replace(\n      max by (name) (\n        gatus_results_endpoint_success{name=~\"hermes-.+-api\"}\n      ),\n      \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n    )\n  )\n  or\n  (\n    (\n      label_replace(\n        max by (name) (\n          gatus_results_endpoint_success{name=~\"hermes-.+-api\"} == 0\n        ),\n        \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n      ) + 1\n    )\n    and on (guest)\n    max by (guest) (\n      up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"}\n    )\n  )\n  or\n  (\n    (\n      (\n        max by (guest) (\n          up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"} * 0 + 1\n        )\n        and on (guest)\n        label_replace(\n          max by (name) (\n            gatus_results_endpoint_success{name=~\"hermes-.+-api\"} * 0 + 1\n          ),\n          \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n        )\n      )\n      and on ()\n      (\n        count(\n          label_replace(\n            max by (service_instance_id) (\n              hermes_gateway_up{service_instance_id=~\"hermes-.+\"}\n            ),\n            \"guest\", \"$1\", \"service_instance_id\", \"(hermes-.+)\"\n          )\n          and on (guest)\n          (\n            max by (guest) (\n              up{job=\"guest_node_exporter\", guest=~\"hermes-.+\"} * 0 + 1\n            )\n            and on (guest)\n            label_replace(\n              max by (name) (\n                gatus_results_endpoint_success{name=~\"hermes-.+-api\"} * 0 + 1\n              ),\n              \"guest\", \"$1\", \"name\", \"(hermes-.+)-api\"\n            )\n          )\n        ) > 0\n      )\n    )\n    unless on (guest)\n    label_replace(\n      max by (service_instance_id) (\n        hermes_gateway_up{service_instance_id=~\"hermes-.+\"}\n      ),\n      \"guest\", \"$1\", \"service_instance_id\", \"(hermes-.+)\"\n    )\n  )\n)))",
+          "legendFormat": "Reporting",
+          "instant": true,
+          "range": false
+        }
+      ]
     }
   ],
   "refresh": "30s",
@@ -337,7 +405,7 @@
         "definition": "label_values(hermes_gateway_up, service_instance_id)",
         "hide": 0,
         "includeAll": true,
-        "label": "Instance",
+        "label": "Agent identity",
         "multi": false,
         "name": "instance",
         "options": [],

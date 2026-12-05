@@ -1,0 +1,130 @@
+# Grafana file-provisioned alert for expected Hermes agents that stop reporting.
+# The expected roster is the guest node_exporter targets with a Gatus Hermes API endpoint.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: hermes-agent-health
+    folder: Alerting
+    interval: 1m
+    rules:
+      - uid: hermes-agent-not-reporting
+        title: Hermes agent not reporting
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              editorMode: code
+              expr: |-
+                (
+                  (
+                    (
+                      max by (guest) (
+                        up{job="guest_node_exporter", guest=~"hermes-.+"} == 0
+                      ) + 1
+                    )
+                    and on (guest)
+                    label_replace(
+                      max by (name) (
+                        gatus_results_endpoint_success{name=~"hermes-.+-api"}
+                      ),
+                      "guest", "$1", "name", "(hermes-.+)-api"
+                    )
+                  )
+                  or
+                  (
+                    (
+                      label_replace(
+                        max by (name) (
+                          gatus_results_endpoint_success{name=~"hermes-.+-api"} == 0
+                        ),
+                        "guest", "$1", "name", "(hermes-.+)-api"
+                      ) + 1
+                    )
+                    and on (guest)
+                    max by (guest) (
+                      up{job="guest_node_exporter", guest=~"hermes-.+"}
+                    )
+                  )
+                  or
+                  (
+                    (
+                      (
+                        max by (guest) (
+                          up{job="guest_node_exporter", guest=~"hermes-.+"} * 0 + 1
+                        )
+                        and on (guest)
+                        label_replace(
+                          max by (name) (
+                            gatus_results_endpoint_success{name=~"hermes-.+-api"} * 0 + 1
+                          ),
+                          "guest", "$1", "name", "(hermes-.+)-api"
+                        )
+                      )
+                      and on ()
+                      (
+                        count(
+                          label_replace(
+                            max by (service_instance_id) (
+                              hermes_gateway_up{service_instance_id=~"hermes-.+"}
+                            ),
+                            "guest", "$1", "service_instance_id", "(hermes-.+)"
+                          )
+                          and on (guest)
+                          (
+                            max by (guest) (
+                              up{job="guest_node_exporter", guest=~"hermes-.+"} * 0 + 1
+                            )
+                            and on (guest)
+                            label_replace(
+                              max by (name) (
+                                gatus_results_endpoint_success{name=~"hermes-.+-api"} * 0 + 1
+                              ),
+                              "guest", "$1", "name", "(hermes-.+)-api"
+                            )
+                          )
+                        ) > 0
+                      )
+                    )
+                    unless on (guest)
+                    label_replace(
+                      max by (service_instance_id) (
+                        hermes_gateway_up{service_instance_id=~"hermes-.+"}
+                      ),
+                      "guest", "$1", "service_instance_id", "(hermes-.+)"
+                    )
+                  )
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 0
+              refId: B
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          ntfy: "true"
+        annotations:
+          __dashboardUid__: hermes-fleet
+          __panelId__: "8"
+          summary: >-
+            Hermes agent {{ $labels.guest }} is not reporting.
+          description: >-
+            The Hermes guest's node_exporter is down, its Gatus API check is failing
+            (including HTTP 504), or its Hermes gateway series is absent after
+            service_instance_id guest-name labels are present. Check the linked fleet
+            dashboard and the agent service on this guest.
