@@ -526,3 +526,53 @@ def test_health_check_spend_delivers_and_links_like_the_spend_rules(spend_rules)
             spend["annotations"]["__dashboardUid__"]
         )
         assert rule["annotations"]["__panelId__"] == spend["annotations"]["__panelId__"]
+
+
+def test_hermes_agent_missing_alert_covers_roster_down_and_identity_signals():
+    rule = load_provisioning("hermes-agent-health.yml")["groups"][0]["rules"][0]
+    expression = " ".join(rule["data"][0]["model"]["expr"].split())
+
+    assert rule["uid"] == "hermes-agent-not-reporting"
+    assert rule["title"] == "Hermes agent not reporting"
+    assert rule["for"] == "30m"
+    assert rule["data"][0]["datasourceUid"] == "victoriametrics"
+    assert rule["condition"] == "B"
+    assert rule["labels"] == {"severity": "warning", "ntfy": "true"}
+    assert "notification_settings" not in rule
+    assert rule["annotations"]["__dashboardUid__"] == "hermes-fleet"
+    assert rule["annotations"]["__panelId__"] == "8"
+
+    # The guest roster and API endpoint intersection excludes UI guests by data.
+    assert 'up{job="guest_node_exporter", guest=~"hermes-.+"}' in expression
+    assert 'gatus_results_endpoint_success{name=~"hermes-.+-api"}' in expression
+    assert '"guest", "$1", "name", "(hermes-.+)-api"' in expression
+    assert "hermes-ui" not in expression
+
+    # A 504 is exported as endpoint_success=0; both that failure and up=0
+    # yield a positive per-guest alert value after 30 minutes.
+    assert 'up{job="guest_node_exporter", guest=~"hermes-.+"} == 0' in expression
+    assert 'gatus_results_endpoint_success{name=~"hermes-.+-api"} == 0' in expression
+    assert 'hermes_gateway_up{service_namespace=~"hermes-.+"}' in expression
+    assert 'count(' in expression
+    assert 'service_namespace", "(hermes-.+)"' in expression
+
+
+def test_hermes_fleet_dashboard_shows_agent_identity_and_expected_reporting_counts():
+    dashboard = load_dashboard("hermes-fleet")
+    identity_panel = next(panel for panel in dashboard["panels"] if panel["id"] == 1)
+    assert identity_panel["targets"][0]["legendFormat"] == "{{service_namespace}}"
+    assert dashboard["templating"]["list"][1]["label"] == "Instance"
+
+    panel = next(panel for panel in dashboard["panels"] if panel["id"] == 8)
+    assert panel["title"] == "Expected vs Reporting Agents"
+    assert panel["datasource"]["uid"] == "victoriametrics"
+    targets = {target["refId"]: target for target in panel["targets"]}
+    alert_expression = (
+        load_provisioning("hermes-agent-health.yml")["groups"][0]["rules"][0]
+        ["data"][0]["model"]["expr"]
+    )
+    assert "count(" in targets["A"]["expr"]
+    assert 'up{job="guest_node_exporter", guest=~"hermes-.+"}' in targets["A"]["expr"]
+    assert "gatus_results_endpoint_success{name=~" in targets["A"]["expr"]
+    assert "count(" in targets["B"]["expr"]
+    assert alert_expression in targets["B"]["expr"]
