@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.55.0](https://github.com/dryvist/grafana-dashboards/compare/v1.54.0...v1.55.0) (2026-12-05)
+
+
+### Features
+
+* **alerting:** alert when an expected Hermes agent stops reporting ([#224](https://github.com/dryvist/grafana-dashboards/issues/224)) ([357c787](https://github.com/dryvist/grafana-dashboards/commit/357c787dba0b7548450ec0bfa422e76cc83d5e65))
+
 ## [1.54.0](https://github.com/dryvist/grafana-dashboards/compare/v1.53.0...v1.54.0) (2026-12-05)
 
 
