@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.0](https://github.com/dryvist/grafana-dashboards/compare/v1.53.0...v1.54.0) (2026-12-05)
+
+
+### Features
+
+* **llm:** read Qwen4 and llama.cpp series ([#218](https://github.com/dryvist/grafana-dashboards/issues/218)) ([762e8d9](https://github.com/dryvist/grafana-dashboards/commit/762e8d99cf3669405f669059341c4a84c3e77630))
+
 ## [1.53.0](https://github.com/dryvist/grafana-dashboards/compare/v1.52.2...v1.53.0) (2026-12-05)
 
 
