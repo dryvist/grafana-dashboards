@@ -1,0 +1,373 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "Local model host utilisation over 1-hour and 24-hour windows. Hosts are discovered from GPU and engine instance labels, with scrape ports removed. Router requests match each host's API URL. Missing engine or GPU series show No data; new hosts appear when their metrics arrive.",
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 2,
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Host $host",
+      "repeat": "host",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "DCGM GPU utilisation",
+      "description": "Mean GPU utilisation across devices on this host, averaged over each window.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 0, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "avg by (instance) (avg_over_time(DCGM_FI_DEV_GPU_UTIL{instance=~\"${host:regex}(:[0-9]+)?\"}[1h]))",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "avg by (instance) (avg_over_time(DCGM_FI_DEV_GPU_UTIL{instance=~\"${host:regex}(:[0-9]+)?\"}[24h]))",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "vLLM busy-minute share",
+      "description": "Share of one-minute samples with at least one running request, shown as a percentage.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 6, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "100 * avg_over_time((sum by (instance) (vllm:num_requests_running{instance=~\"${host:regex}(:[0-9]+)?\"}) > bool 0)[1h:1m])",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "100 * avg_over_time((sum by (instance) (vllm:num_requests_running{instance=~\"${host:regex}(:[0-9]+)?\"}) > bool 0)[24h:1m])",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "llama.cpp busy-minute share",
+      "description": "Share of one-minute samples with at least one processing request, shown as a percentage.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 12, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "min": 0, "max": 100, "decimals": 1, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "100 * avg_over_time((sum by (instance) (llamacpp:requests_processing{instance=~\"${host:regex}(:[0-9]+)?\"}) > bool 0)[1h:1m])",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "100 * avg_over_time((sum by (instance) (llamacpp:requests_processing{instance=~\"${host:regex}(:[0-9]+)?\"}) > bool 0)[24h:1m])",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Router requests per hour by API base",
+      "description": "Request increases per API base, divided by the window in hours. Includes all router traffic to this host.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 18, "y": 1, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "suffix:req/h", "min": 0, "decimals": 1, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (api_base) (increase(litellm_deployment_total_requests_total{api_base=~\"https?://${host:regex}(:[0-9]+)?(/.*)?\"}[1h]))",
+          "legendFormat": "1h · {{api_base}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (api_base) (increase(litellm_deployment_total_requests_total{api_base=~\"https?://${host:regex}(:[0-9]+)?(/.*)?\"}[24h])) / 24",
+          "legendFormat": "24h · {{api_base}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "vLLM generation tokens per second",
+      "description": "Generation token counter rate averaged over each window.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 0, "y": 6, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "suffix:tok/s", "min": 0, "decimals": 2, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(vllm:generation_tokens_total{instance=~\"${host:regex}(:[0-9]+)?\"}[1h]))",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(vllm:generation_tokens_total{instance=~\"${host:regex}(:[0-9]+)?\"}[24h]))",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "llama.cpp generation tokens per second",
+      "description": "Predicted token counter rate averaged over each window.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 6, "y": 6, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "suffix:tok/s", "min": 0, "decimals": 2, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(llamacpp:tokens_predicted_total{instance=~\"${host:regex}(:[0-9]+)?\"}[1h]))",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "sum by (instance) (rate(llamacpp:tokens_predicted_total{instance=~\"${host:regex}(:[0-9]+)?\"}[24h]))",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "vLLM queue max",
+      "description": "Maximum number of waiting requests observed in each window.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 12, "y": 6, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "min": 0, "decimals": 0, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "max by (instance) (max_over_time(vllm:num_requests_waiting{instance=~\"${host:regex}(:[0-9]+)?\"}[1h]))",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "max by (instance) (max_over_time(vllm:num_requests_waiting{instance=~\"${host:regex}(:[0-9]+)?\"}[24h]))",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "llama.cpp queue max",
+      "description": "Maximum number of deferred requests observed in each window.",
+      "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+      "gridPos": {"x": 18, "y": 6, "w": 6, "h": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "min": 0, "decimals": 0, "noValue": "No data"},
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "max by (instance) (max_over_time(llamacpp:requests_deferred{instance=~\"${host:regex}(:[0-9]+)?\"}[1h]))",
+          "legendFormat": "1h · {{instance}}",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+          "editorMode": "code",
+          "expr": "max by (instance) (max_over_time(llamacpp:requests_deferred{instance=~\"${host:regex}(:[0-9]+)?\"}[24h]))",
+          "legendFormat": "24h · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 42,
+  "tags": [
+    "ai-observability",
+    "gpu",
+    "llm"
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "victoriametrics"},
+        "query": "label_values({__name__=~\"DCGM_FI_DEV_GPU_UTIL|vllm:num_requests_running|llamacpp:requests_processing|macmon_gpu_active_ratio\"}, instance)",
+        "regex": "/^([^:]+)/",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2,
+        "sort": 1,
+        "current": {"text": "All", "value": "$__all"}
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "Local LLM utilisation",
+  "uid": "local-llm-utilisation",
+  "version": 1
+}

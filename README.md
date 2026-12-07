@@ -56,6 +56,7 @@ provisioning files. A consumer copies those files into Grafana's
 | [Local inference load proof][load-proof] | `local-inference-load-proof` |
 | `dashboards/local-llm-kpi-trends.json` | `local-llm-kpi-trends` |
 | `dashboards/local-llm-scoreboard.json` | `local-llm-scoreboard` |
+| `dashboards/local-llm-utilisation.json` | `local-llm-utilisation` |
 | `dashboards/homelab-overview.json` | `homelab-overview` |
 | `dashboards/storage-capacity.json` | `storage-capacity` |
 | `dashboards/macos-ui-stalls.json` | `macos-ui-stalls` |
