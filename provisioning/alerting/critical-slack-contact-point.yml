@@ -22,6 +22,9 @@ templates:
       {{- else if eq (slice . 5) "09" -}}{{ slice . 0 3 }}b
       {{- else if eq (slice . 5) "10" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}b
       {{- else if eq (slice . 5) "11" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}0b
+      {{- else if eq (slice . 5) "12" -}}{{ slice . 0 3 }}t
+      {{- else if eq (slice . 5) "13" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}t
+      {{- else if eq (slice . 5) "14" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}0t
       {{- else -}}{{ . }}{{- end -}}
       {{- end -}}
       {{- end -}}
@@ -37,6 +40,7 @@ templates:
       {{- with .Labels.pve_node }} ({{ . }}){{ end -}}
       {{- end -}}
 
+      {{- /* shortcut: a value of exactly 0 is not shown, because .Values returns 0 for a missing key; show zeros if a rule needs them. */ -}}
       {{- define "homelab.line" -}}
       • {{ template "homelab.host" . }}{{ with .Annotations.summary }} — {{ . }}{{ end }}{{ with .Values.A }} ({{ template "homelab.num" . }}){{ end }}{{ with or .Annotations.runbook_url .DashboardURL .GeneratorURL }} <{{ . }}|Open>{{ end }}
       {{- end -}}

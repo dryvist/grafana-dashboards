@@ -100,6 +100,8 @@ func TestNumberFormatting(t *testing.T) {
 		{101000, "100k"},
 		{1234000, "1.2m"},
 		{12000000, "12m"},
+		{1.2e12, "1.2t"},
+		{4.5e13, "45t"},
 	}
 
 	for _, test := range cases {
