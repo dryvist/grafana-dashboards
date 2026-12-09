@@ -1,12 +1,11 @@
 """Validate the accelerator ratio drift alert provisioning with yq and pytest."""
 
-import json
-import os
 from pathlib import Path
 import re
-import subprocess
 
 import pytest
+
+from conftest import load_provisioning
 
 
 ALERTING = Path(__file__).resolve().parents[1]
@@ -31,13 +30,6 @@ EXPECTED_EXPRESSION = " or ".join(
     f'label_replace({series}, "kpi", "{series}", "", "")'
     for series in RATIO_SERIES
 )
-
-
-def load_provisioning(filename):
-    return json.loads(subprocess.check_output(
-        [os.environ.get("YQ", "yq"), ".", str(ALERTING / filename)],
-        text=True,
-    ))
 
 
 def recorded_ratio_series():
