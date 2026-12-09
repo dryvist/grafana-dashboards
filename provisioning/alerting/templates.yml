@@ -1,0 +1,80 @@
+# Shared notification templates for every contact point. One home for message
+# layout and number formatting: rules never format numbers themselves.
+apiVersion: 1
+templates:
+  - orgId: 1
+    name: homelab
+    template: |
+      {{- /* Rounding law: <10 one decimal; <1000 whole number; else two significant digits with k/m/b suffix. */ -}}
+      {{- define "homelab.num" -}}
+      {{- if lt . 10.0 -}}{{ printf "%.1f" . }}
+      {{- else if lt . 1000.0 -}}{{ printf "%.0f" . }}
+      {{- else -}}
+      {{- $value := printf "%.2g" . -}}
+      {{- if match "e[+]03$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]03$" "${1}.${2}k" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]03$" "${1}.0k" $value }}
+      {{- end -}}
+      {{- else if match "e[+]04$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]04$" "${1}${2}k" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]04$" "${1}0k" $value }}
+      {{- end -}}
+      {{- else if match "e[+]05$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]05$" "${1}${2}0k" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]05$" "${1}00k" $value }}
+      {{- end -}}
+      {{- else if match "e[+]06$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]06$" "${1}.${2}m" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]06$" "${1}.0m" $value }}
+      {{- end -}}
+      {{- else if match "e[+]07$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]07$" "${1}${2}m" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]07$" "${1}0m" $value }}
+      {{- end -}}
+      {{- else if match "e[+]08$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]08$" "${1}${2}0m" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]08$" "${1}00m" $value }}
+      {{- end -}}
+      {{- else if match "e[+]09$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]09$" "${1}.${2}b" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]09$" "${1}.0b" $value }}
+      {{- end -}}
+      {{- else if match "e[+]10$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]10$" "${1}${2}b" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]10$" "${1}0b" $value }}
+      {{- end -}}
+      {{- else if match "e[+]11$" $value -}}
+      {{- if match "[.]" $value -}}{{ reReplaceAll "^([0-9])[.]([0-9])e[+]11$" "${1}${2}0b" $value }}
+      {{- else -}}{{ reReplaceAll "^([0-9])e[+]11$" "${1}00b" $value }}
+      {{- end -}}
+      {{- else -}}{{ $value }}{{- end -}}
+      {{- end -}}
+      {{- end -}}
+
+      {{- /* Short hostname only, never an FQDN: guest label, else nodename, else instance without port/domain; Proxmox node appended. */ -}}
+      {{- define "homelab.host" -}}
+      {{- if .Labels.guest -}}{{ .Labels.guest }}
+      {{- else if .Labels.nodename -}}{{ .Labels.nodename }}
+      {{- else if match "^[0-9.]+(:[0-9]+)?$" .Labels.instance -}}{{ reReplaceAll ":[0-9]+$" "" .Labels.instance }}
+      {{- else -}}{{ reReplaceAll "^([^.:]+).*$" "$1" .Labels.instance }}
+      {{- end -}}
+      {{- with .Labels.pve_node }} ({{ . }}){{ end -}}
+      {{- end -}}
+
+      {{- define "homelab.line" -}}
+      • {{ template "homelab.host" . }}{{ with .Annotations.summary }} — {{ . }}{{ end }}{{ with .Values.A }} ({{ template "homelab.num" . }}){{ end }}
+      {{- end -}}
+
+      {{- define "homelab.slack.title" -}}
+      {{- if .Alerts.Firing }}🔴 {{ .CommonLabels.alertname }} — {{ len .Alerts.Firing }} firing{{ end -}}
+      {{- if and .Alerts.Firing .Alerts.Resolved }} · {{ end -}}
+      {{- if .Alerts.Resolved }}🟢 {{ if not .Alerts.Firing }}{{ .CommonLabels.alertname }} — {{ end }}{{ len .Alerts.Resolved }} recovered{{ end -}}
+      {{- end -}}
+
+      {{- define "homelab.slack.text" -}}
+      {{- range .Alerts.Firing }}{{ template "homelab.line" . }}
+      {{ end -}}
+      {{- if .Alerts.Resolved }}Recovered:
+      {{ range .Alerts.Resolved }}{{ template "homelab.line" . }}
+      {{ end }}{{ end -}}
+      {{- end -}}

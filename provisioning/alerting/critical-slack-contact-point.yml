@@ -12,10 +12,9 @@ contactPoints:
         settings: &critical-slack-settings
           token: ${GRAFANA_ALERT_SLACK_BOT_TOKEN}
           recipient: ${GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID}
-          # One line per alert, at most 800 characters: status, rule, summary and one link.
-          # No "$" template variables: Grafana provisioning expands $VAR in every value.
-          title: '{{ if eq .Status "firing" }}🔴{{ else }}🟢{{ end }} {{ printf "%.80s" .CommonLabels.alertname }}'
-          text: '{{ range .Alerts }}{{ printf "%.300s" (reReplaceAll "[\r\n].*" "" (or .Annotations.summary .Labels.alertname)) }}{{ with or .Annotations.runbook_url .DashboardURL .GeneratorURL }} <{{ printf "%.400s" . }}|Open>{{ end }}{{ end }}'
+          # Shared templates format grouped firing alerts and recovered hosts.
+          title: '{{ template "homelab.slack.title" . }}'
+          text: '{{ template "homelab.slack.text" . }}'
   - orgId: 1
     name: critical-slack-underuse
     receivers:
