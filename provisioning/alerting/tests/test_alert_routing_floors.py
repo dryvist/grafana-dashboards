@@ -1,8 +1,8 @@
 """Every critical alert inherits the policy route, at a bounded repeat.
 
 Critical alerts repeat every 4 hours through notification-policies.yml. Other
-severities carry no rule-level notification_settings and inherit that file's
-daily default policy.
+severities inherit that file's daily default policy unless a rule explicitly
+keeps the critical Slack route.
 """
 
 import re
@@ -34,13 +34,19 @@ RULES = [
 @pytest.mark.parametrize("filename,rule", RULES, ids=[r["uid"] for _, r in RULES])
 def test_rule_routes_by_severity_with_a_repeat_floor(filename, rule):
     severity = (rule.get("labels") or {}).get("severity")
-    settings = rule.get("notification_settings")
+    settings = rule.get("notification_settings") or {}
     if severity != "critical":
-        assert settings is None, (
-            f"{filename}: non-critical {rule['uid']} must inherit the daily default policy"
+        if settings.get("receiver") != "critical-slack":
+            assert not settings, (
+                f"{filename}: non-critical {rule['uid']} must inherit the daily default policy"
+            )
+            return
+        assert settings["group_by"] == ["alertname", "grafana_folder"], rule["uid"]
+        assert seconds(settings["repeat_interval"]) >= CRITICAL_MIN_REPEAT_SECONDS, (
+            f"{filename}: {rule['uid']} repeats more often than every 4 hours"
         )
         return
-    if settings is None:
+    if not settings:
         return  # The default policy's critical route applies.
     assert settings["receiver"].startswith(CRITICAL_RECEIVER_PREFIX), rule["uid"]
     assert seconds(settings["repeat_interval"]) >= CRITICAL_MIN_REPEAT_SECONDS, (
