@@ -1,0 +1,30 @@
+# Notification policy tree. Default route: Cribl HEC webhook (contact point
+# cribl-alerts, provisioned by the Ansible grafana_stack role). Critical alerts
+# group per rule so one Slack post lists every affected host, repeats every 4h
+# while any host still fires, and names recovered hosts in the follow-up.
+# Warning/info stay one group per instance: their webhook consumer expects one
+# event per alert instance.
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: cribl-alerts
+    group_by: ["..."]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 24h
+    routes:
+      - receiver: cribl-alerts
+        object_matchers:
+          - ["severity", "=", "warning"]
+        repeat_interval: 24h
+      - receiver: cribl-alerts
+        object_matchers:
+          - ["severity", "=", "info"]
+        repeat_interval: 24h
+      - receiver: critical-slack
+        object_matchers:
+          - ["severity", "=", "critical"]
+        group_by: ["alertname", "grafana_folder"]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
