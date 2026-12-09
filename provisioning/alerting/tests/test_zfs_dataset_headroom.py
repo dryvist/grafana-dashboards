@@ -90,22 +90,12 @@ def test_selector_keeps_instance_and_dataset_labels(rules):
         assert "predict_linear(" in expression
 
 
-def test_severities_and_delivery_match_the_repo_pattern(rules):
+def test_severities_and_delivery_match_the_notification_policy(rules):
     warning = rules["zfs-dataset-headroom-warning"]
     critical = rules["zfs-dataset-headroom-critical"]
     assert warning["labels"] == {"severity": "warning", "ntfy": "true"}
     assert critical["labels"] == {"severity": "critical", "ntfy": "true"}
-    settings = critical["notification_settings"]
-    assert settings["receiver"] == "critical-slack"
-    assert settings["group_by"] == [
-        "grafana_folder", "alertname", "instance", "dataset",
-    ]
-    assert settings["repeat_interval"] == "4h"
-    contact_points = {
-        point["name"]
-        for point in load_provisioning("critical-slack-contact-point.yml")["contactPoints"]
-    }
-    assert settings["receiver"] in contact_points
+    assert "notification_settings" not in critical
     assert "notification_settings" not in warning
 
 

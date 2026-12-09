@@ -87,18 +87,9 @@ def test_silence_links_to_the_agent_completion_panel(rule):
     )
 
 
-def test_silence_keeps_critical_delivery_without_per_alias_grouping(rule):
+def test_silence_inherits_critical_policy_without_per_alias_grouping(rule):
     assert rule["labels"] == {"severity": "critical", "ntfy": "true"}
-    settings = rule["notification_settings"]
-    assert settings["receiver"] == "critical-slack"
-    assert settings["repeat_interval"] == "24h"
-    assert settings["group_by"] == ["grafana_folder", "alertname"]
-    assert "api_key_alias" not in settings["group_by"]
-    contact_points = {
-        point["name"]
-        for point in load_provisioning("critical-slack-contact-point.yml")["contactPoints"]
-    }
-    assert settings["receiver"] in contact_points
+    assert "notification_settings" not in rule
 
 
 def test_silence_group_matches_the_ninety_two_pattern():

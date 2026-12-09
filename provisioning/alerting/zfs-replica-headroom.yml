@@ -104,11 +104,3 @@ groups:
             See /d/storage-capacity.
           __dashboardUid__: storage-capacity
           __panelId__: "32"
-        notification_settings:
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-            - instance
-            - dataset
-          repeat_interval: 4h

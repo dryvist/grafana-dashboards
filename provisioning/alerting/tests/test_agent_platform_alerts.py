@@ -26,11 +26,6 @@ WARNING_KPI_RULE_UIDS = UNDERUSE_RULE_UIDS | {
     "accelerator-token-kpi-missing",
     "accelerator-busy-kpi-missing",
 }
-MAIN_CRITICAL_NOTIFICATION_SETTINGS = {
-    "receiver": "critical-slack",
-    "group_by": ["grafana_folder", "alertname", "accelerator"],
-    "repeat_interval": "4h",
-}
 MAIN_CRITICAL_ANNOTATIONS = {
     "router-429-rate-high": {
         "__dashboardUid__": "local-llm-kpi-trends",
@@ -202,9 +197,9 @@ def test_lane_underuse_links_its_scoreboard_panel(rules, uid, panel_id):
 
 
 @pytest.mark.parametrize("uid", sorted(MAIN_CRITICAL_ANNOTATIONS))
-def test_other_critical_alerts_keep_main_delivery_and_annotations(rules, uid):
+def test_other_critical_alerts_inherit_policy_and_keep_annotations(rules, uid):
     rule = rules[uid]
-    assert rule["notification_settings"] == MAIN_CRITICAL_NOTIFICATION_SETTINGS
+    assert "notification_settings" not in rule
     assert rule["annotations"] == MAIN_CRITICAL_ANNOTATIONS[uid]
     expected_for = "15m" if uid == "serving-queue-growing" else "0s"
     assert rule["for"] == expected_for
