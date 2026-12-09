@@ -68,22 +68,12 @@ def test_selector_is_per_pool_and_keeps_instance_and_pool_labels(rules):
         assert "sum(" not in expression
 
 
-def test_severities_and_delivery_match_the_repo_pattern(rules):
+def test_severities_and_delivery_match_the_notification_policy(rules):
     warning = rules["zfs-pool-capacity-warning"]
     critical = rules["zfs-pool-capacity-critical"]
     assert warning["labels"] == {"severity": "warning", "ntfy": "true"}
     assert critical["labels"] == {"severity": "critical", "ntfy": "true"}
-    settings = critical["notification_settings"]
-    assert settings["receiver"] == "critical-slack"
-    assert settings["group_by"] == [
-        "grafana_folder", "alertname", "instance", "pool",
-    ]
-    assert settings["repeat_interval"] == "4h"
-    contact_points = {
-        point["name"]
-        for point in load_provisioning("critical-slack-contact-point.yml")["contactPoints"]
-    }
-    assert settings["receiver"] in contact_points
+    assert "notification_settings" not in critical
     assert "notification_settings" not in warning
 
 

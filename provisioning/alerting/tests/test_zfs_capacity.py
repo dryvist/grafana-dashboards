@@ -137,20 +137,9 @@ def test_quota_headroom_rule_threshold_and_delivery(rules):
     assert "free" in summary
 
 
-def test_critical_ratio_rule_delivers_to_the_critical_slack_contact_point(rules):
+def test_critical_ratio_rule_inherits_the_notification_policy(rules):
     rule = rules["zfs-pool-used-ratio-critical"]
-    settings = rule["notification_settings"]
-    contact_points = {
-        point["name"]
-        for point in load_provisioning(
-            "critical-slack-contact-point.yml"
-        )["contactPoints"]
-    }
-    assert settings["receiver"] in contact_points
-    assert settings["group_by"] == [
-        "grafana_folder", "alertname", "instance", "dataset",
-    ]
-    assert settings["repeat_interval"] == "4h"
+    assert "notification_settings" not in rule
 
 
 @pytest.mark.parametrize(

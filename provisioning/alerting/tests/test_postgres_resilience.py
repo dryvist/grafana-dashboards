@@ -91,19 +91,10 @@ def test_backup_rule_never_alerts_on_normal_inactive_units(rules):
     assert "inactive" not in expression
 
 
-def test_delivery_follows_existing_critical_and_warning_conventions(rules):
+def test_delivery_uses_policy_tree_for_critical_and_warning_alerts(rules):
     critical = rules["postgres-service-not-running"]
     assert critical["labels"] == {"severity": "critical", "ntfy": "true"}
-    assert critical["notification_settings"] == {
-        "receiver": "critical-slack",
-        "group_by": ["grafana_folder", "alertname", "guest", "name"],
-        "repeat_interval": "4h",
-    }
-    contact_points = {
-        point["name"]
-        for point in load_provisioning("critical-slack-contact-point.yml")["contactPoints"]
-    }
-    assert critical["notification_settings"]["receiver"] in contact_points
+    assert "notification_settings" not in critical
     warning = rules["pgbackrest-backup-unit-failed"]
     assert warning["labels"] == {"severity": "warning"}
     assert "notification_settings" not in warning

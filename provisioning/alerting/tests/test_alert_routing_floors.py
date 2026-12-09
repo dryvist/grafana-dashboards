@@ -1,10 +1,8 @@
-"""Every alert goes to the channel its severity calls for, at a bounded repeat.
+"""Every critical alert inherits the policy route, at a bounded repeat.
 
-Critical alerts notify a critical Slack contact point and repeat at most every
-4 hours. Anything else needs no immediate action: it carries no rule-level
-notification_settings, so it inherits the default policy from
-ansible-proxmox-apps (grafana_stack notification-policies.yml.j2), which
-repeats at most once a day.
+Critical alerts repeat every 4 hours through notification-policies.yml. Other
+severities carry no rule-level notification_settings and inherit that file's
+daily default policy.
 """
 
 import re
