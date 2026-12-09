@@ -46,14 +46,6 @@ groups:
               refId: B
         noDataState: OK
         execErrState: Error
-        notification_settings:
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-            - guest
-            - name
-          repeat_interval: 4h
       - uid: pgbackrest-backup-unit-failed
         title: pgBackRest backup unit failed
         condition: B

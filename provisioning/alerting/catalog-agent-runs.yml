@@ -60,9 +60,3 @@ groups:
             recorded no requests in six hours. See /d/gpu-hardware.
           __dashboardUid__: gpu-hardware
           __panelId__: "31"
-        notification_settings:
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-          repeat_interval: 24h

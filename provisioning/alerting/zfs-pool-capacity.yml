@@ -95,11 +95,3 @@ groups:
             {{ $labels.pool }} on {{ $labels.instance }}. See /d/storage-capacity.
           __dashboardUid__: storage-capacity
           __panelId__: "4"
-        notification_settings:
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-            - instance
-            - pool
-          repeat_interval: 4h

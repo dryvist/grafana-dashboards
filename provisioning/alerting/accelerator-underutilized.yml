@@ -216,13 +216,6 @@ groups:
                       - 1
               refId: B
         noDataState: OK
-        notification_settings: &main-critical-notification-settings
-          receiver: critical-slack
-          group_by:
-            - grafana_folder
-            - alertname
-            - accelerator
-          repeat_interval: 4h
         annotations:
           __dashboardUid__: local-llm-kpi-trends
           __panelId__: "7"
@@ -251,7 +244,6 @@ groups:
               expression: $A >= 120
               refId: B
         noDataState: OK
-        notification_settings: *main-critical-notification-settings
         annotations:
           __dashboardUid__: local-inference-load-proof
           __panelId__: "5"
@@ -272,7 +264,6 @@ groups:
           - *positive-result
         for: 15m
         noDataState: OK
-        notification_settings: *main-critical-notification-settings
         annotations:
           __dashboardUid__: local-inference-load-proof
           __panelId__: "5"
