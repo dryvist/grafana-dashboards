@@ -26,17 +26,11 @@ Alert rules live in `provisioning/alerting/` as Grafana unified-alerting
 provisioning files. A consumer copies those files into Grafana's
 `provisioning/alerting` directory from the same pinned release.
 
-`critical-slack-contact-point.yml` configures the critical Slack receivers with
-shared formatting from `templates.yml`, including short hostnames and recovered
-hosts. `notification-policies.yml` routes critical alerts by rule with a
-four-hour repeat, while warning and info alerts remain one webhook event per
-instance.
-
-`critical-slack-contact-point.yml` configures the critical Slack receivers with
-shared formatting from `templates.yml`, including short hostnames and recovered
-hosts. `notification-policies.yml` routes critical alerts by rule with a
-four-hour repeat, while warning and info alerts remain one webhook event per
-instance.
+`critical-slack-contact-point.yml` provisions the critical Slack receivers and
+their shared templates together, including short hostnames, recovered hosts,
+and per-alert links. `notification-policies.yml` separately routes critical
+alerts by rule with a four-hour repeat, while warning and info alerts remain
+one webhook event per instance.
 
 ## Dashboards
 

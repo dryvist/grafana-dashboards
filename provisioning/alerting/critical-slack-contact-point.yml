@@ -1,8 +1,59 @@
-# Grafana file-provisioned contact point (unified alerting). Slack receiver for
+# Grafana file-provisioned contact point (unified alerting) and templates for
 # severity=critical alerts. Token and recipient come from environment variables
 # at Grafana startup; no secret value is committed here.
 # ansible-proxmox-apps copies this file into /var/lib/grafana/provisioning/alerting.
 apiVersion: 1
+templates:
+  - orgId: 1
+    name: homelab
+    template: |
+      {{- /* Rounding law: <10 one decimal; <1000 whole number; else two significant digits with k/m/b suffix. */ -}}
+      {{- define "homelab.num" -}}
+      {{- if lt . 10.0 -}}{{ printf "%.1f" . }}
+      {{- else if lt . 1000.0 -}}{{ printf "%.0f" . }}
+      {{- else -}}
+      {{- with printf "%.1e" . -}}
+      {{- if eq (slice . 5) "03" -}}{{ slice . 0 3 }}k
+      {{- else if eq (slice . 5) "04" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}k
+      {{- else if eq (slice . 5) "05" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}0k
+      {{- else if eq (slice . 5) "06" -}}{{ slice . 0 3 }}m
+      {{- else if eq (slice . 5) "07" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}m
+      {{- else if eq (slice . 5) "08" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}0m
+      {{- else if eq (slice . 5) "09" -}}{{ slice . 0 3 }}b
+      {{- else if eq (slice . 5) "10" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}b
+      {{- else if eq (slice . 5) "11" -}}{{ slice . 0 1 }}{{ slice . 2 3 }}0b
+      {{- else -}}{{ . }}{{- end -}}
+      {{- end -}}
+      {{- end -}}
+      {{- end -}}
+
+      {{- /* Guest label, nodename, or short instance name; append the Proxmox node when present. */ -}}
+      {{- define "homelab.host" -}}
+      {{- if .Labels.guest -}}{{ .Labels.guest }}
+      {{- else if .Labels.nodename -}}{{ .Labels.nodename }}
+      {{- else if match "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(:[0-9]+)?\\z" .Labels.instance -}}{{ reReplaceAll ":[0-9]+" "" .Labels.instance }}
+      {{- else -}}{{ reReplaceAll "[.:].*" "" .Labels.instance }}
+      {{- end -}}
+      {{- with .Labels.pve_node }} ({{ . }}){{ end -}}
+      {{- end -}}
+
+      {{- define "homelab.line" -}}
+      • {{ template "homelab.host" . }}{{ with .Annotations.summary }} — {{ . }}{{ end }}{{ with .Values.A }} ({{ template "homelab.num" . }}){{ end }}{{ with or .Annotations.runbook_url .DashboardURL .GeneratorURL }} <{{ . }}|Open>{{ end }}
+      {{- end -}}
+
+      {{- define "homelab.slack.title" -}}
+      {{- if .Alerts.Firing }}🔴 {{ .CommonLabels.alertname }} — {{ len .Alerts.Firing }} firing{{ end -}}
+      {{- if and .Alerts.Firing .Alerts.Resolved }} · {{ end -}}
+      {{- if .Alerts.Resolved }}🟢 {{ if not .Alerts.Firing }}{{ .CommonLabels.alertname }} — {{ end }}{{ len .Alerts.Resolved }} recovered{{ end -}}
+      {{- end -}}
+
+      {{- define "homelab.slack.text" -}}
+      {{- range .Alerts.Firing }}{{ template "homelab.line" . }}
+      {{ end -}}
+      {{- if .Alerts.Resolved }}Recovered:
+      {{ range .Alerts.Resolved }}{{ template "homelab.line" . }}
+      {{ end }}{{ end -}}
+      {{- end -}}
 contactPoints:
   - orgId: 1
     name: critical-slack
