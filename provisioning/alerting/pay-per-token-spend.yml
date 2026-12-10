@@ -122,12 +122,12 @@ groups:
         noDataState: NoData
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
           ntfy: "true"
         annotations:
           summary: >-
             OpenRouter spend is {{ printf "%.2f" $values.C.Value }} cents
-            this UTC month (100-cent critical).
+            this UTC month (100-cent warning).
           description: >-
             OpenRouter spend since UTC month start is
             {{ printf "%.2f" $values.C.Value }} cents.
@@ -172,7 +172,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
           ntfy: "true"
         annotations:
           summary: >-
