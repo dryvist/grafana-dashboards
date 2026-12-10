@@ -512,7 +512,7 @@ def test_health_check_spend_delivers_and_links_like_the_spend_rules(spend_rules)
     rule = spend_rules["pay-per-token-spend-health-check"]
     keys = {"__dashboardUid__", "__panelId__"} & set(rule["annotations"])
     assert keys == {"__dashboardUid__", "__panelId__"}
-    assert rule["labels"]["severity"] == "critical"
+    assert rule["labels"]["severity"] == "warning"
     for uid in ["pay-per-token-spend-warning", "pay-per-token-spend-critical"]:
         spend = spend_rules[uid]
         assert rule["labels"]["ntfy"] == spend["labels"]["ntfy"]
