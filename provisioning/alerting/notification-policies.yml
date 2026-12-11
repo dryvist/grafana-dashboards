@@ -5,6 +5,7 @@
 # per alert instance.
 apiVersion: 1
 policies:
+  # Warning, info and unlabelled alerts use the root settings.
   - orgId: 1
     receiver: cribl-alerts
     group_by: ["alertname", "grafana_folder"]
@@ -12,22 +13,9 @@ policies:
     group_interval: 1h
     repeat_interval: 24h
     routes:
-      - receiver: cribl-alerts
-        group_by: ["alertname", "grafana_folder"]
-        group_interval: 1h
-        object_matchers:
-          - ["severity", "=", "warning"]
-        repeat_interval: 24h
-      - receiver: cribl-alerts
-        group_by: ["alertname", "grafana_folder"]
-        group_interval: 1h
-        object_matchers:
-          - ["severity", "=", "info"]
-        repeat_interval: 24h
+      # Overrides only the two intervals.
       - receiver: critical-slack
-        group_by: ["alertname", "grafana_folder"]
         object_matchers:
           - ["severity", "=", "critical"]
-        group_wait: 30s
         group_interval: 15m
         repeat_interval: 4h
