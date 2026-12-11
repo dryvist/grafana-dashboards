@@ -1,22 +1,15 @@
 """Validate the catalog agent run-silence alert provisioning with yq and pytest."""
 
 import json
-import os
 from pathlib import Path
 import re
-import subprocess
 
 import pytest
 
+from conftest import load_provisioning
+
 
 ALERTING = Path(__file__).resolve().parents[1]
-
-
-def load_provisioning(filename):
-    return json.loads(subprocess.check_output(
-        [os.environ.get("YQ", "yq"), ".", str(ALERTING / filename)],
-        text=True,
-    ))
 
 
 def load_dashboard(uid):
