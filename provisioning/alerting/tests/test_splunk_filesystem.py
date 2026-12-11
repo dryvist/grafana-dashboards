@@ -1,5 +1,7 @@
 """Validate the Splunk filesystem low-space alert provisioning."""
 
+import re
+
 from conftest import load_provisioning
 
 
@@ -28,14 +30,13 @@ def test_splunk_filesystem_alert_uses_requested_thresholds_and_labels():
 
     percent_expr = percent["model"]["expr"]
     available_expr = available["model"]["expr"]
-    for mountpoint in (
-        "/",
-        "/opt/splunk/var",
-        "/opt/splunk/var/lib/splunk",
-        "/opt/splunk/cold",
-    ):
-        assert mountpoint in percent_expr
-        assert mountpoint in available_expr
+    mountpoint_pattern = r'mountpoint=~"([^"]*)"'
+    percent_mountpoints = re.findall(mountpoint_pattern, percent_expr)
+    expected_mountpoints = (
+        "^(/|/opt/splunk/var|/opt/splunk/var/lib/splunk|/opt/splunk/cold)$"
+    )
+    assert percent_mountpoints == [expected_mountpoints] * 2
+    assert re.findall(mountpoint_pattern, available_expr) == [percent_mountpoints[0]]
 
     assert 'fstype!~"tmpfs|overlay|squashfs"' in percent_expr
     assert 'fstype!~"tmpfs|overlay|squashfs"' in available_expr
@@ -47,8 +48,10 @@ def test_splunk_filesystem_alert_uses_requested_thresholds_and_labels():
     assert 'job="guest_node_exporter"' in available_expr
     assert "and on(guest) group by (guest)" in percent_expr
     assert "and on(guest) group by (guest)" in available_expr
-    assert 'mountpoint="/opt/splunk/cold"' in percent_expr
-    assert 'mountpoint="/opt/splunk/cold"' in available_expr
+    for expr in (percent_expr, available_expr):
+        assert re.findall(r'mountpoint="[^"]*"', expr) == [
+            'mountpoint="/opt/splunk/cold"'
+        ]
 
     math_expr = condition["model"]["expression"]
     assert math_expr == "$A < 10 || $B < 21474836480"
