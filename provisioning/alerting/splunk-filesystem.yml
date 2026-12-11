@@ -1,0 +1,88 @@
+# Grafana file-provisioned alert for low free space on Splunk filesystems.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: splunk-filesystem
+    folder: Alerting
+    interval: 1m
+    rules:
+      - uid: splunk-filesystem-low-space
+        title: Splunk filesystem low on space
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              editorMode: code
+              expr: >-
+                min by (guest, pve_node, mountpoint) (
+                  100 * node_filesystem_avail_bytes{
+                    job="guest_node_exporter",
+                    mountpoint=~"^(/|/opt/splunk/var|/opt/splunk/var/lib/splunk|/opt/splunk/cold)$",
+                    fstype!~"tmpfs|overlay|squashfs"
+                  }
+                  /
+                  node_filesystem_size_bytes{
+                    job="guest_node_exporter",
+                    mountpoint=~"^(/|/opt/splunk/var|/opt/splunk/var/lib/splunk|/opt/splunk/cold)$",
+                    fstype!~"tmpfs|overlay|squashfs"
+                  }
+                )
+                and on(guest)
+                group by (guest) (
+                  node_filesystem_size_bytes{
+                    job="guest_node_exporter",
+                    mountpoint="/opt/splunk/cold"
+                  }
+                )
+              instant: true
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: victoriametrics
+            model:
+              editorMode: code
+              expr: >-
+                min by (guest, pve_node, mountpoint) (
+                  node_filesystem_avail_bytes{
+                    job="guest_node_exporter",
+                    mountpoint=~"^(/|/opt/splunk/var|/opt/splunk/var/lib/splunk|/opt/splunk/cold)$",
+                    fstype!~"tmpfs|overlay|squashfs"
+                  }
+                )
+                and on(guest)
+                group by (guest) (
+                  node_filesystem_size_bytes{
+                    job="guest_node_exporter",
+                    mountpoint="/opt/splunk/cold"
+                  }
+                )
+              instant: true
+              range: false
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: math
+              expression: $A < 10 || $B < 21474836480
+              refId: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          ntfy: "true"
+        annotations:
+          __dashboardUid__: homelab-overview
+          __panelId__: "21"
+          summary: "{{ $labels.mountpoint }} free space is low"
+          short: "{{ $labels.mountpoint }}"
