@@ -2,6 +2,7 @@ package gotmpl
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -123,24 +124,24 @@ func TestHostFormatting(t *testing.T) {
 		{
 			name: "domain instance and Proxmox node",
 			labels: map[string]string{
-				"instance": "foo.example.test:9100",
-				"pve_node": "node-a",
+				"instance": "guest-1.example.test:9100",
+				"pve_node": "pve-a",
 			},
-			want: "foo (node-a)",
+			want: "guest-1 (pve-a)",
 		},
 		{
 			name: "IPv4 instance with port",
 			labels: map[string]string{
-				"instance": "10.0.0.5:9100",
+				"instance": "192.0.2.5:9100",
 			},
-			want: "10.0.0.5",
+			want: "192.0.2.5",
 		},
 		{
 			name: "guest label",
 			labels: map[string]string{
-				"guest": "bar",
+				"guest": "guest-1",
 			},
-			want: "bar",
+			want: "guest-1",
 		},
 	}
 
@@ -153,45 +154,174 @@ func TestHostFormatting(t *testing.T) {
 	}
 }
 
-func TestSlackTextIncludesFiringAndRecoveredHosts(t *testing.T) {
+func TestSlackTitleAndTextUseCompactGroupedAlerts(t *testing.T) {
 	templates := loadTemplates(t)
-	message := notification{
-		Alerts: alertList{
-			Firing: []alert{
-				{
-					Labels: map[string]string{"guest": "alpha"},
-					Annotations: map[string]string{
-						"runbook_url": "https://example.test/runbook",
+	singleFiring := alert{
+		Labels: map[string]string{"guest": "guest-1"},
+		Annotations: map[string]string{
+			"summary":    "Disk pressure",
+			"runbook_url": "https://example.test/runbook",
+		},
+		Values: map[string]any{"A": 123.4},
+	}
+
+	threeFiring := []alert{
+		{
+			Labels:       map[string]string{"guest": "guest-1", "pve_node": "pve-a"},
+			DashboardURL: "https://example.test/dashboard",
+		},
+		{Labels: map[string]string{"guest": "guest-2"}},
+		{Labels: map[string]string{"guest": "guest-3"}},
+	}
+
+	twentyFiveFiring := make([]alert, 25)
+	twentyFiveResolved := make([]alert, 25)
+	wantTwentyFiveHosts := make([]string, 25)
+	for i := range twentyFiveFiring {
+		guest := fmt.Sprintf("guest-%02d", i+1)
+		twentyFiveFiring[i] = alert{Labels: map[string]string{"guest": guest}}
+		twentyFiveResolved[i] = alert{Labels: map[string]string{"guest": guest}}
+		wantTwentyFiveHosts[i] = guest
+	}
+
+	cases := []struct {
+		name      string
+		message   notification
+		wantTitle string
+		wantText  string
+	}{
+		{
+			name: "one firing alert keeps the detailed line",
+			message: notification{
+				Alerts:       alertList{Firing: []alert{singleFiring}},
+				CommonLabels: map[string]string{"alertname": "Disk pressure"},
+			},
+			wantTitle: "🔴 Disk pressure · 1",
+			wantText:  "• guest-1 — Disk pressure (123)\n<https://example.test/runbook|Open>",
+		},
+		{
+			name: "three firing alerts use a comma list and show the node",
+			message: notification{
+				Alerts:       alertList{Firing: threeFiring},
+				CommonLabels: map[string]string{"alertname": "CPU pressure"},
+			},
+			wantTitle: "🔴 CPU pressure · 3",
+			wantText:  "guest-1 (pve-a), guest-2, guest-3\n<https://example.test/dashboard|Open>",
+		},
+		{
+			name: "twenty five firing alerts show twenty hosts and the remainder",
+			message: notification{
+				Alerts:       alertList{Firing: twentyFiveFiring},
+				CommonLabels: map[string]string{"alertname": "Disk pressure"},
+			},
+			wantTitle: "🔴 Disk pressure · 25",
+			wantText:  strings.Join(wantTwentyFiveHosts[:20], ", ") + " +5 more",
+		},
+		{
+			name: "twenty five resolved alerts show twenty hosts and the remainder",
+			message: notification{
+				Alerts:       alertList{Resolved: twentyFiveResolved},
+				CommonLabels: map[string]string{"alertname": "Disk pressure"},
+			},
+			wantTitle: "🟢 Disk pressure · 25 recovered",
+			wantText:  strings.Join(wantTwentyFiveHosts[:20], ", ") + " +5 more",
+		},
+		{
+			name: "firing and resolved alerts use two host lines and one firing link",
+			message: notification{
+				Alerts: alertList{
+					Firing: []alert{
+						{
+							Labels: map[string]string{"guest": "guest-1"},
+							Annotations: map[string]string{
+								"runbook_url": "https://example.test/firing-runbook",
+								"short":      "CPU high",
+							},
+							DashboardURL:  "https://example.test/firing-dashboard",
+							GeneratorURL: "https://example.test/firing-generator",
+						},
+						{Labels: map[string]string{"guest": "guest-2"}},
+					},
+					Resolved: []alert{
+						{Labels: map[string]string{"guest": "node-a", "pve_node": "pve-a"}},
+						{Labels: map[string]string{"guest": "guest-3"}},
 					},
 				},
-				{Labels: map[string]string{"guest": "beta"}},
+				CommonLabels: map[string]string{"alertname": "CPU pressure"},
 			},
-			Resolved: []alert{
-				{Labels: map[string]string{"guest": "gamma"}},
+			wantTitle: "🔴 CPU pressure · 2",
+			wantText:  "guest-1 CPU high, guest-2\n🟢 recovered: node-a (pve-a), guest-3\n<https://example.test/firing-runbook|Open>",
+		},
+		{
+			name: "resolved alerts use an unprefixed host list and the first resolved link",
+			message: notification{
+				Alerts: alertList{Resolved: []alert{
+					{
+						Labels:       map[string]string{"guest": "guest-1"},
+						DashboardURL: "https://example.test/resolved-dashboard",
+					},
+					{
+						Labels:      map[string]string{"guest": "guest-2"},
+						Annotations: map[string]string{"runbook_url": "https://example.test/second-runbook"},
+					},
+				}},
+				CommonLabels: map[string]string{"alertname": "Memory pressure"},
 			},
+			wantTitle: "🟢 Memory pressure · 2 recovered",
+			wantText:  "guest-1, guest-2\n<https://example.test/resolved-dashboard|Open>",
+		},
+		{
+			name: "one resolved alert keeps the detailed line",
+			message: notification{
+				Alerts: alertList{Resolved: []alert{{
+					Labels:       map[string]string{"guest": "guest-1"},
+					Annotations:  map[string]string{"summary": "Queue recovered"},
+					GeneratorURL: "https://example.test/recovered-generator",
+				}}},
+				CommonLabels: map[string]string{"alertname": "Queue pressure"},
+			},
+			wantTitle: "🟢 Queue pressure · 1 recovered",
+			wantText:  "• guest-1 — Queue recovered\n<https://example.test/recovered-generator|Open>",
+		},
+		{
+			name: "short annotations appear after grouped hosts",
+			message: notification{
+				Alerts: alertList{Firing: []alert{
+					{
+						Labels:      map[string]string{"guest": "guest-1"},
+						Annotations: map[string]string{"short": "disk queue high"},
+						GeneratorURL: "https://example.test/generator",
+					},
+					{Labels: map[string]string{"guest": "guest-2"}},
+				}},
+				CommonLabels: map[string]string{"alertname": "Disk pressure"},
+			},
+			wantTitle: "🔴 Disk pressure · 2",
+			wantText:  "guest-1 disk queue high, guest-2\n<https://example.test/generator|Open>",
 		},
 	}
 
-	got := render(t, templates, "homelab.slack.text", message)
-	t.Logf("homelab.slack.text(2 firing, 1 resolved) = %q", got)
-	if strings.Count(got, "•") != 3 {
-		t.Fatalf("got %d alert lines, want 3: %q", strings.Count(got, "•"), got)
-	}
-	recovered := strings.Index(got, "Recovered:")
-	if recovered < 0 {
-		t.Fatalf("message has no recovered section: %q", got)
-	}
-	for _, host := range []string{"alpha", "beta"} {
-		position := strings.Index(got, host)
-		if position < 0 || position > recovered {
-			t.Errorf("firing host %q is missing or follows recovered section: %q", host, got)
-		}
-	}
-	position := strings.Index(got, "gamma")
-	if position < recovered {
-		t.Errorf("recovered host gamma is missing or precedes recovered section: %q", got)
-	}
-	if !strings.Contains(got, "<https://example.test/runbook|Open>") {
-		t.Errorf("message has no runbook link: %q", got)
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			gotTitle := render(t, templates, "homelab.slack.title", test.message)
+			if gotTitle != test.wantTitle {
+				t.Errorf("homelab.slack.title() = %q, want %q", gotTitle, test.wantTitle)
+			}
+
+			gotText := render(t, templates, "homelab.slack.text", test.message)
+			if gotText != test.wantText {
+				t.Errorf("homelab.slack.text() = %q, want %q", gotText, test.wantText)
+			}
+			lineCount := 0
+			if gotText != "" {
+				lineCount = strings.Count(gotText, "\n") + 1
+			}
+			if lineCount > 3 {
+				t.Errorf("homelab.slack.text() has %d lines, want at most 3: %q", lineCount, gotText)
+			}
+			if strings.Count(gotText, "|Open>") > 1 {
+				t.Errorf("homelab.slack.text() has more than one link: %q", gotText)
+			}
+		})
 	}
 }
