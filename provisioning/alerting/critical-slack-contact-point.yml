@@ -42,21 +42,51 @@ templates:
 
       {{- /* shortcut: a value of exactly 0 is not shown, because .Values returns 0 for a missing key; show zeros if a rule needs them. */ -}}
       {{- define "homelab.line" -}}
-      • {{ template "homelab.host" . }}{{ with .Annotations.summary }} — {{ . }}{{ end }}{{ with .Values.A }} ({{ template "homelab.num" . }}){{ end }}{{ with or .Annotations.runbook_url .DashboardURL .GeneratorURL }} <{{ . }}|Open>{{ end }}
+      • {{ template "homelab.host" . }}{{ with .Annotations.summary }} — {{ . }}{{ end }}{{ with .Values.A }} ({{ template "homelab.num" . }}){{ end }}
       {{- end -}}
 
+      {{- /* Show up to 20 hosts, with short annotations and a count for the remainder. */ -}}
+      {{- define "homelab.hosts" -}}
+      {{- range $i, $alert := . -}}
+      {{- if lt $i 20 -}}{{- if gt $i 0 }}, {{ end -}}{{ template "homelab.host" $alert }}{{ with $alert.Annotations.short }} {{ . }}{{ end -}}{{- end -}}
+      {{- end -}}{{- if gt (len .) 20 }} +{{ len (slice . 20) }} more{{ end -}}
+      {{- end -}}
+
+      {{- /* Use the first alert's first available link, if any. */ -}}
+      {{- define "homelab.link" -}}
+      {{- range (slice . 0 1) -}}{{- with or .Annotations.runbook_url .DashboardURL .GeneratorURL }}{{ "\n" }}<{{ . }}|Open>{{ end -}}{{- end -}}
+      {{- end -}}
+
+      {{- /* Firing alerts take precedence; recovered alerts supply the count when none fire. */ -}}
       {{- define "homelab.slack.title" -}}
-      {{- if .Alerts.Firing }}🔴 {{ .CommonLabels.alertname }} — {{ len .Alerts.Firing }} firing{{ end -}}
-      {{- if and .Alerts.Firing .Alerts.Resolved }} · {{ end -}}
-      {{- if .Alerts.Resolved }}🟢 {{ if not .Alerts.Firing }}{{ .CommonLabels.alertname }} — {{ end }}{{ len .Alerts.Resolved }} recovered{{ end -}}
+      {{- if .Alerts.Firing -}}🔴 {{ .CommonLabels.alertname }} · {{ len .Alerts.Firing }}
+      {{- else if .Alerts.Resolved -}}🟢 {{ .CommonLabels.alertname }} · {{ len .Alerts.Resolved }} recovered{{- end -}}
       {{- end -}}
 
+      {{- /* Single alerts keep detail; grouped alerts show up to 20 hosts per state and one group link. */ -}}
       {{- define "homelab.slack.text" -}}
-      {{- range .Alerts.Firing }}{{ template "homelab.line" . }}
-      {{ end -}}
-      {{- if .Alerts.Resolved }}Recovered:
-      {{ range .Alerts.Resolved }}{{ template "homelab.line" . }}
-      {{ end }}{{ end -}}
+      {{- if .Alerts.Firing -}}
+      {{- if and (eq (len .Alerts.Firing) 1) (not .Alerts.Resolved) -}}
+      {{- range .Alerts.Firing -}}{{ template "homelab.line" . }}{{- end -}}
+      {{- else -}}
+      {{- template "homelab.hosts" .Alerts.Firing -}}
+      {{- end -}}
+      {{- else if .Alerts.Resolved -}}
+      {{- if eq (len .Alerts.Resolved) 1 -}}
+      {{- range .Alerts.Resolved -}}{{ template "homelab.line" . }}{{- end -}}
+      {{- else -}}
+      {{- template "homelab.hosts" .Alerts.Resolved -}}
+      {{- end -}}
+      {{- end -}}
+      {{- if and .Alerts.Firing .Alerts.Resolved -}}
+      {{ "\n" }}🟢 recovered:{{ " " }}
+      {{- template "homelab.hosts" .Alerts.Resolved -}}
+      {{- end -}}
+      {{- if .Alerts.Firing -}}
+      {{- template "homelab.link" .Alerts.Firing -}}
+      {{- else if .Alerts.Resolved -}}
+      {{- template "homelab.link" .Alerts.Resolved -}}
+      {{- end -}}
       {{- end -}}
 contactPoints:
   - orgId: 1
@@ -67,7 +97,7 @@ contactPoints:
         settings: &critical-slack-settings
           token: ${GRAFANA_ALERT_SLACK_BOT_TOKEN}
           recipient: ${GRAFANA_ALERT_SLACK_CRITICAL_CHANNEL_ID}
-          # Shared templates format grouped firing alerts and recovered hosts.
+          # Shared templates compact grouped hosts and include one group link.
           title: '{{ template "homelab.slack.title" . }}'
           text: '{{ template "homelab.slack.text" . }}'
   - orgId: 1

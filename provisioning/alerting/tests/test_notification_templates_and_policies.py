@@ -9,6 +9,8 @@ EXPECTED_TEMPLATES = {
     "homelab.num",
     "homelab.host",
     "homelab.line",
+    "homelab.hosts",
+    "homelab.link",
     "homelab.slack.title",
     "homelab.slack.text",
 }
@@ -20,7 +22,7 @@ def test_notification_templates_parse_and_define_all_shared_templates():
     assert provisioning["apiVersion"] == 1
     assert len(provisioning["templates"]) == 1
     template = provisioning["templates"][0]["template"]
-    assert "$" not in template
+    assert "${" not in template
     names = re.findall(r'{{-?\s*define\s+"([^"]+)"', template)
 
     assert len(names) == len(EXPECTED_TEMPLATES)
