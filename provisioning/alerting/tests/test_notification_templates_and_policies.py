@@ -41,16 +41,41 @@ def test_critical_slack_receivers_reference_shared_title_and_text_templates():
         assert settings["text"] == '{{ template "homelab.slack.text" . }}'
 
 
-def test_critical_policy_groups_by_rule_and_repeats_every_four_hours():
+def route_with_severity_matcher(routes, severity):
+    matches = [
+        (route, matcher)
+        for route in routes
+        for matcher in route["object_matchers"]
+        if matcher[2] == severity
+    ]
+    assert len(matches) == 1, matches
+    route, matcher = matches[0]
+    assert matcher[0] == "severity"
+    assert matcher[1] == "="
+    assert matcher[2] == severity
+    return route
+
+
+def test_notification_policy_grouping_and_intervals():
     provisioning = load_provisioning("notification-policies.yml")
     root_policy = provisioning["policies"][0]
-    critical_route = next(
-        route for route in root_policy["routes"] if route["receiver"] == "critical-slack"
-    )
+    routes = root_policy["routes"]
 
+    assert len(routes) == 1
+    critical_route = route_with_severity_matcher(routes, "critical")
+
+    assert root_policy["receiver"] == "cribl-alerts"
+    assert root_policy["group_by"] == ["alertname", "grafana_folder"]
+    assert root_policy["group_wait"] == "30s"
+    assert root_policy["group_interval"] == "1h"
+    assert root_policy["repeat_interval"] == "24h"
+
+    assert critical_route["receiver"] == "critical-slack"
     assert critical_route["object_matchers"] == [["severity", "=", "critical"]]
-    assert critical_route["group_by"] == ["alertname", "grafana_folder"]
+    assert critical_route["group_interval"] == "15m"
     assert critical_route["repeat_interval"] == "4h"
+    assert "group_by" not in critical_route
+    assert "group_wait" not in critical_route
 
 
 def test_rules_that_previously_reached_critical_slack_still_reach_it():

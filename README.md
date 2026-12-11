@@ -29,8 +29,8 @@ provisioning files. A consumer copies those files into Grafana's
 `critical-slack-contact-point.yml` provisions the critical Slack receivers and
 their shared templates together, including short hostnames, recovered hosts,
 and per-alert links. `notification-policies.yml` separately routes critical
-alerts by rule with a four-hour repeat, while warning and info alerts remain
-one webhook event per instance.
+alerts by rule with a four-hour repeat, while warning and info alerts use the
+root route, grouped per rule and sent as one webhook payload.
 
 ## Dashboards
 
